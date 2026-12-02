@@ -176,6 +176,33 @@ function assessGit(input: string[]): CommandAssessment {
   return sensitive(`git ${subcommand || '命令'} 尚未确认为查询操作`)
 }
 
+function assessNode(args: string[]): CommandAssessment {
+  let hasCheckFlag = false
+  let optionsEnded = false
+  const positionals: string[] = []
+  for (const arg of args) {
+    if (!optionsEnded && arg === '--') {
+      optionsEnded = true
+      continue
+    }
+    if (!optionsEnded && arg.startsWith('-') && arg !== '-') {
+      if (arg === '--check' || arg === '-c') {
+        hasCheckFlag = true
+        continue
+      }
+      if (arg === '--no-warnings') continue
+      return review(`Node.js 选项 ${arg} 可能执行代码或改变运行行为`)
+    }
+    // Node stops parsing runtime flags after the entry script argument.
+    optionsEnded = true
+    positionals.push(arg)
+  }
+  if (hasCheckFlag && positionals.length === 1 && positionals[0].trim().length > 0 && !positionals[0].startsWith('-')) {
+    return { kind: 'verification', reason: 'Node.js 语法检查（不执行代码）' }
+  }
+  return review('Node.js 命令可能执行任意脚本或代码')
+}
+
 function assessLiteral(command: ParsedCommand, depth: number): CommandAssessment {
   const [rawName, ...args] = command.words
   // Do not trust an arbitrary executable just because its basename is git/rg.
@@ -206,6 +233,7 @@ function assessLiteral(command: ParsedCommand, depth: number): CommandAssessment
   }
   if (VERSION_COMMANDS.has(name) && args.length === 1 && ['--version', '-v', '-V'].includes(args[0])) return readOnly()
   if (name === 'git') return assessGit(args)
+  if (name === 'node') return assessNode(args)
   if (READ_COMMANDS.has(name)) {
     if (name === 'file' && hasOption(args, /^(?:--compile$|-C)/)) return review('file 参数会生成编译文件')
     if (name === 'rg' && hasOption(args, /^(?:--pre(?:=|$)|--hostname-bin(?:=|$))/)) return review('rg 参数会运行外部程序')
