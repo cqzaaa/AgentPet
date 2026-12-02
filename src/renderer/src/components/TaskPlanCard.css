@@ -17,20 +17,22 @@
   min-width: 0;
   max-width: min(520px, calc(100vw - 120px));
   height: 30px;
-  padding: 0 15px;
-  border: 1px solid color-mix(in srgb, var(--border-card, #dfe3ea) 82%, #2898f3 18%);
-  border-radius: 999px;
-  color: var(--color-text-secondary, #60646c);
-  background: color-mix(in srgb, var(--bg-card, #fff) 96%, #2898f3 4%);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
-  box-shadow: 0 8px 26px rgba(28, 45, 72, .11), 0 1px 3px rgba(28, 45, 72, .06);
-  font-size: 13px;
+  padding: 0 14px;
+  border: 1px solid var(--ribbon-border);
+  border-radius: var(--radius-pill);
+  color: var(--ink-secondary);
+  background: var(--ribbon-surface);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--text-md);
   line-height: 1;
   cursor: pointer;
   user-select: none;
   pointer-events: auto;
-  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease, max-width 200ms ease;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    max-width var(--duration-base) var(--ease-standard);
 }
 
 .task-plan-floating-wrapper.has-scroll-action .task-plan-floating-status {
@@ -38,18 +40,18 @@
 }
 
 .task-plan-floating-status:hover {
-  border-color: color-mix(in srgb, var(--border-card, #dfe3ea) 55%, #2898f3 45%);
-  box-shadow: 0 10px 28px rgba(28, 45, 72, .15), 0 2px 5px rgba(28, 45, 72, .08);
+  border-color: var(--ribbon-border-active);
+  box-shadow: var(--shadow-md);
 }
 
 .task-plan-floating-status.is-expanded {
-  border-color: #2898f3;
-  box-shadow: 0 10px 30px rgba(40, 152, 243, .18), 0 2px 6px rgba(28, 45, 72, .08);
+  border-color: var(--brand-primary);
+  box-shadow: var(--shadow-md);
 }
 
 .task-plan-floating-status:focus-visible {
-  outline: 2px solid #2898f3;
-  outline-offset: 3px;
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
 }
 
 /* 伴随在胶囊右侧出现的滑动回底按钮 (继承原有经典白色按钮样式) */
@@ -105,15 +107,17 @@
 }
 
 .task-plan-floating-progress circle:first-child {
-  stroke: color-mix(in srgb, #2898f3 18%, transparent);
+  stroke: var(--accent-soft);
 }
 
 .task-plan-floating-progress-value {
-  stroke: #2898f3;
+  stroke: var(--brand-primary);
 }
 
 .task-plan-floating-count {
   flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 560;
   letter-spacing: .01em;
   white-space: nowrap;
@@ -121,13 +125,13 @@
 
 .task-plan-floating-divider {
   margin: 0 7px;
-  color: var(--color-text-muted, #9a9da4);
+  color: var(--ink-muted);
 }
 
 .task-plan-floating-title {
   min-width: 0;
   overflow: hidden;
-  color: var(--color-text-primary, #2c2f35);
+  color: var(--ink-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -141,16 +145,16 @@
   overflow: auto;
   box-sizing: border-box;
   padding: 13px;
-  border: 1px solid color-mix(in srgb, var(--border-card, #dfe3ea) 84%, #2898f3 16%);
-  border-radius: 14px;
-  color: var(--color-text-primary, #2c2f35);
-  background: color-mix(in srgb, var(--bg-card, #fff) 97%, #2898f3 3%);
-  box-shadow: 0 16px 42px rgba(28, 45, 72, .16), 0 3px 9px rgba(28, 45, 72, .08);
+  border: 1px solid var(--ribbon-border);
+  border-radius: var(--radius-md);
+  color: var(--ink-primary);
+  background: var(--ribbon-surface);
+  box-shadow: var(--shadow-lg);
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, 7px) scale(.98);
   transform-origin: bottom center;
-  transition: opacity 140ms ease, transform 160ms cubic-bezier(.2, .8, .2, 1);
+  transition: opacity var(--duration-fast) var(--ease-standard), transform var(--duration-base) var(--ease-standard);
   cursor: default;
   user-select: text;
 }
@@ -188,8 +192,9 @@
 
 .task-plan-floating-header-actions span {
   flex: none;
-  color: #2898f3;
-  font-size: 11px;
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   font-weight: 650;
 }
@@ -198,21 +203,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   margin: -2px -2px -2px 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--color-text-muted, #858a94);
+  color: var(--ink-muted);
   cursor: pointer;
-  transition: color 120ms ease, background-color 120ms ease, transform 80ms ease;
+  transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), transform 80ms ease;
 }
 
 .task-plan-floating-close:hover {
-  color: var(--color-text-primary, #2c2f35);
-  background: color-mix(in srgb, var(--color-text-primary, #2c2f35) 8%, transparent);
+  color: var(--ink-primary);
+  background: var(--surface-hover);
 }
 
 .task-plan-floating-close:active {
@@ -220,8 +225,8 @@
 }
 
 .task-plan-floating-close:focus-visible {
-  outline: 2px solid #2898f3;
-  outline-offset: 1px;
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
 }
 
 .task-plan-floating-details>p {
@@ -250,12 +255,12 @@
 }
 
 .task-plan-floating-details li.is-in_progress {
-  color: var(--color-text-primary, #2c2f35);
-  background: color-mix(in srgb, #2898f3 9%, transparent);
+  color: var(--ink-primary);
+  background: var(--accent-soft);
 }
 
 .task-plan-floating-details li.is-completed {
-  color: var(--color-text-muted, #858a94);
+  color: var(--ink-muted);
 }
 
 .task-plan-floating-step-marker {
@@ -263,22 +268,24 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border: 1px solid var(--border-card, #dfe3ea);
-  border-radius: 7px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 9px;
   font-weight: 650;
 }
 
 .is-in_progress .task-plan-floating-step-marker {
-  border-color: color-mix(in srgb, #2898f3 45%, transparent);
-  color: #2898f3;
-  background: color-mix(in srgb, #2898f3 10%, transparent);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+  background: var(--accent-soft);
 }
 
 .is-completed .task-plan-floating-step-marker {
-  border-color: color-mix(in srgb, #27a477 35%, transparent);
-  color: #27a477;
-  background: color-mix(in srgb, #27a477 9%, transparent);
+  border-color: var(--status-success-border);
+  color: var(--status-success);
+  background: var(--status-success-soft);
 }
 
 .task-plan-floating-step-copy {
@@ -309,7 +316,7 @@
 }
 
 .is-in_progress .task-plan-floating-step-status {
-  color: #2898f3;
+  color: var(--accent-text);
 }
 
 @keyframes task-plan-floating-in {
@@ -320,24 +327,24 @@
 }
 
 .task-plan-card {
-  --plan-accent: #7c6df2;
-  --plan-accent-soft: color-mix(in srgb, var(--plan-accent) 13%, transparent);
+  --plan-accent: var(--brand-primary);
+  --plan-accent-soft: var(--accent-soft);
   width: min(620px, 100%);
   margin: 2px 0 12px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--plan-accent) 24%, var(--color-border, #dfe3ea));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--color-bg-primary, #fff) 96%, var(--plan-accent) 4%);
-  box-shadow: 0 8px 24px rgba(24, 24, 45, 0.055);
+  border: 1px solid var(--ribbon-border);
+  border-radius: var(--radius-md);
+  background: var(--ribbon-surface);
+  box-shadow: var(--shadow-xs);
   contain: layout paint;
 }
 
 .task-plan-card.is-complete {
-  --plan-accent: #27a477;
+  --plan-accent: var(--status-success);
 }
 
 .task-plan-card.is-blocked {
-  --plan-accent: #d97732;
+  --plan-accent: var(--status-warning);
 }
 
 .task-plan-header {

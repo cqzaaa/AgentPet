@@ -331,7 +331,7 @@ export class SessionEventStore {
     }
     this.filename = filename
     this.database = await open({ filename, driver: sqlite3.Database })
-    await this.database.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;')
+    await this.database.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 15000;')
     await this.database.exec(`
       CREATE TABLE IF NOT EXISTS session_event_headers (
         session_id TEXT PRIMARY KEY,

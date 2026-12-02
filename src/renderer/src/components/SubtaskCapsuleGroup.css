@@ -17,7 +17,7 @@
   width: 1px;
   height: 8px;
   margin-left: 17px;
-  background: var(--border-color, #d8ddd9);
+  background: var(--ribbon-rail);
 }
 .subtask-capsule {
   min-width: 0;
@@ -28,33 +28,33 @@
   align-items: center;
   gap: 7px;
   padding: 5px 8px 5px 6px;
-  color: var(--text-primary, #202622);
-  background: color-mix(in srgb, var(--bg-card, #fff) 94%, #eef3ef);
-  border: 1px solid var(--border-color, #d9dedb);
-  border-radius: 12px;
+  color: var(--ink-primary);
+  background: var(--ribbon-surface);
+  border: 1px solid var(--ribbon-border);
+  border-radius: var(--radius-md);
   font: inherit;
   text-align: left;
   cursor: pointer;
   transition:
-    background 140ms ease,
-    border-color 140ms ease,
-    transform 140ms ease;
+    background var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
 }
 .subtask-capsule:hover {
-  background: color-mix(in srgb, var(--bg-card, #fff) 84%, #e6f0e9);
-  border-color: color-mix(in srgb, #4f735c 42%, var(--border-color, #d9dedb));
+  background: var(--surface-subtle);
+  border-color: var(--ribbon-border-active);
   transform: translateY(-1px);
 }
 .subtask-capsule:active {
   transform: scale(0.985);
 }
 .subtask-capsule:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent-color, #47705a) 66%, transparent);
+  outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 .subtask-capsule.is-selected {
-  border-color: #52705d;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #52705d 24%, transparent);
+  border-color: var(--brand-primary);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 .subtask-capsule-agent {
   width: 22px;
@@ -63,14 +63,14 @@
   place-items: center;
   padding: 3px;
   overflow: hidden;
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border-color, #d9dedb);
-  border-radius: 7px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
 }
 .subtask-capsule-title {
   overflow: hidden;
-  font-size: 12px;
-  font-weight: 620;
+  font-size: var(--text-sm);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -78,23 +78,24 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--text-muted, #747c76);
+  color: var(--ink-muted);
   font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .subtask-capsule.status-running .subtask-capsule-status {
-  color: #23754d;
+  color: var(--accent-text);
 }
 .subtask-capsule.status-completed .subtask-capsule-status {
-  color: #667069;
+  color: var(--status-success);
 }
 .subtask-capsule.status-failed .subtask-capsule-status,
 .subtask-capsule.status-blocked .subtask-capsule-status {
-  color: #a54136;
+  color: var(--status-danger);
 }
 .subtask-capsule-open {
-  color: var(--text-muted, #7c847e);
-  transition: transform 140ms ease;
+  color: var(--ink-muted);
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 .subtask-capsule:hover .subtask-capsule-open {
   transform: translateX(2px);
@@ -189,30 +190,30 @@
   white-space: nowrap;
 }
 .subtask-detail-header em.status-running {
-  color: #23754d;
+  color: var(--accent-text);
 }
 .subtask-detail-header em.status-failed,
 .subtask-detail-header em.status-blocked {
-  color: #a54136;
+  color: var(--status-danger);
 }
 .subtask-detail-header > button {
-  width: 34px;
-  height: 34px;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
   display: grid;
   place-items: center;
   padding: 0;
-  color: var(--text-muted, #747d76);
+  color: var(--ink-muted);
   background: transparent;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 .subtask-detail-header > button:hover {
-  color: var(--text-primary, #202622);
-  background: color-mix(in srgb, var(--text-primary, #202622) 6%, transparent);
+  color: var(--ink-primary);
+  background: var(--surface-hover);
 }
 .subtask-detail-header > button:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent-color, #47705a) 66%, transparent);
+  outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 /* ==========================================================================

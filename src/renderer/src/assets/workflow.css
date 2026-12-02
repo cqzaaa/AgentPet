@@ -1,9 +1,9 @@
 .workflow-page {
-  --workflow-accent: #4d73f0;
-  --workflow-accent-soft: rgba(77, 115, 240, 0.1);
-  --workflow-success: #10b981;
-  --workflow-danger: #ef4444;
-  --workflow-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --workflow-accent: var(--brand-primary);
+  --workflow-accent-soft: var(--accent-soft);
+  --workflow-success: var(--status-success);
+  --workflow-danger: var(--status-danger);
+  --workflow-ease: var(--ease-standard);
   display: flex;
   min-width: 0;
   min-height: 0;
@@ -12,16 +12,14 @@
   flex-direction: column;
   overflow: hidden;
   color: var(--text-primary);
-  background:
-    radial-gradient(circle at 12% -10%, rgba(77, 115, 240, 0.11), transparent 36%),
-    radial-gradient(circle at 86% 4%, rgba(77, 115, 240, 0.05), transparent 28%),
-    var(--bg-content);
+  background: var(--bg-content);
+  font-family: var(--font-sans);
 }
 
 .workflow-header-shell {
   flex: none;
   border-bottom: 1px solid var(--border-color);
-  background: color-mix(in srgb, var(--bg-content) 78%, transparent);
+  background: var(--bg-content);
 }
 
 .workflow-hero,
@@ -35,10 +33,10 @@
 .workflow-hero {
   display: flex;
   flex: none;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 28px;
-  padding: 28px 36px 20px;
+  gap: 24px;
+  padding: 18px 28px 14px;
 }
 
 .workflow-hero-copy {
@@ -46,37 +44,25 @@
 }
 
 .workflow-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  margin-bottom: 10px;
-  border: 1px solid rgba(77, 115, 240, 0.22);
-  border-radius: 999px;
-  color: var(--text-menu-active);
-  background: var(--workflow-accent-soft);
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
+  display: none;
 }
 
 .workflow-hero h1 {
   margin: 0;
   color: var(--text-primary);
-  font-family: 'Segoe UI Variable Display', 'PingFang SC', 'Microsoft YaHei UI', sans-serif;
-  font-size: clamp(25px, 2.6vw, 34px);
-  font-weight: 740;
-  letter-spacing: -0.04em;
-  line-height: 1.12;
-  text-wrap: balance;
+  font-family: var(--font-sans);
+  font-size: var(--text-xl);
+  font-weight: 680;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
 }
 
 .workflow-hero p {
-  max-width: 58ch;
-  margin: 9px 0 0;
+  max-width: 64ch;
+  margin: 4px 0 0;
   color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: var(--text-sm);
+  line-height: 1.55;
 }
 
 .workflow-hero-actions,
@@ -93,29 +79,29 @@
 .workflow-button,
 .workflow-card footer button {
   display: inline-flex;
-  min-height: 35px;
+  min-height: var(--control-h-md);
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   color: var(--text-secondary);
   background: var(--bg-card);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    border-color 200ms var(--workflow-ease),
-    background-color 200ms var(--workflow-ease),
-    color 200ms var(--workflow-ease),
-    box-shadow 200ms var(--workflow-ease),
-    transform 160ms var(--workflow-ease);
+    border-color var(--duration-base) var(--workflow-ease),
+    background-color var(--duration-base) var(--workflow-ease),
+    color var(--duration-base) var(--workflow-ease),
+    box-shadow var(--duration-base) var(--workflow-ease),
+    transform var(--duration-fast) var(--workflow-ease);
 }
 
 .workflow-button {
-  padding: 0 14px;
+  padding: 0 13px;
 }
 
 .workflow-button.subtle {
@@ -124,32 +110,28 @@
 }
 
 .workflow-button.primary {
-  border-color: rgba(77, 115, 240, 0.65);
+  border-color: transparent;
   color: #fff;
-  background: var(--workflow-accent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 4px 12px rgba(77, 115, 240, 0.22);
+  background: var(--brand-primary);
+  box-shadow: var(--shadow-xs);
 }
 
 .workflow-button:hover,
 .workflow-card footer button:hover {
-  border-color: var(--border-btn-newchat);
+  border-color: var(--border-strong);
   color: var(--text-primary);
   background: var(--bg-menu-hover);
 }
 
 .workflow-button.primary:hover {
   color: #fff;
-  background: #4166dc;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 6px 16px rgba(77, 115, 240, 0.3);
+  background: var(--brand-primary-hover);
+  box-shadow: var(--shadow-sm);
 }
 
 .workflow-button:active,
 .workflow-card footer button:active {
-  transform: scale(0.98) translateY(1px);
+  transform: scale(0.98);
 }
 
 .workflow-button:focus-visible,
@@ -160,7 +142,7 @@
 .workflow-card footer button:focus-visible,
 .workflow-starter-card:focus-visible,
 .workflow-run-row:focus-visible {
-  outline: 2px solid var(--workflow-accent);
+  outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 

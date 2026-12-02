@@ -1,4 +1,5 @@
 import React from 'react'
+import { createPortal } from 'react-dom'
 import {
   Check,
   ChevronDown,
@@ -131,6 +132,14 @@ export function ModelConfigPanel({ store }: ModelConfigPanelProps): React.JSX.El
   const [showModelDropdown, setShowModelDropdown] = React.useState(false)
   const [modelFilterQuery, setModelFilterQuery] = React.useState('')
   const modelDropdownRef = React.useRef<HTMLDivElement>(null)
+  const dropdownPanelRef = React.useRef<HTMLDivElement>(null)
+  const [dropdownRect, setDropdownRect] = React.useState<{
+    left: number
+    width: number
+    top?: number
+    bottom?: number
+    maxHeight: number
+  } | null>(null)
 
   const [showAddDialog, setShowAddDialog] = React.useState(false)
   const [deleteTarget, setDeleteTarget] = React.useState<ModelProfile | null>(null)
@@ -160,17 +169,60 @@ export function ModelConfigPanel({ store }: ModelConfigPanelProps): React.JSX.El
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [showAddDialog])
 
-  // 点击外部收起模型下拉菜单
+  // 计算下拉菜单浮层位置（使用 Portal 避免被滚动容器裁剪）
+  const updateDropdownPosition = React.useCallback((): void => {
+    const anchor = modelDropdownRef.current
+    if (!anchor) return
+    const rect = anchor.getBoundingClientRect()
+    const viewportPadding = 12
+    const gap = 5
+    const spaceBelow = window.innerHeight - rect.bottom - viewportPadding
+    const spaceAbove = rect.top - viewportPadding
+    const openUpward = spaceBelow < 200 && spaceAbove > spaceBelow
+    const availableSpace = Math.max(140, (openUpward ? spaceAbove : spaceBelow) - gap)
+    const width = Math.min(Math.max(rect.width, 280), window.innerWidth - viewportPadding * 2)
+    const left = Math.min(Math.max(viewportPadding, rect.left), window.innerWidth - width - viewportPadding)
+    setDropdownRect({
+      left,
+      width,
+      top: openUpward ? undefined : rect.bottom + gap,
+      bottom: openUpward ? window.innerHeight - rect.top + gap : undefined,
+      maxHeight: Math.min(280, availableSpace)
+    })
+  }, [])
+
+  // 点击外部 / Esc / 滚动缩放时更新或收起模型下拉菜单
   React.useEffect(() => {
     if (!showModelDropdown) return undefined
+    updateDropdownPosition()
     const handleOutsideClick = (event: MouseEvent): void => {
-      if (modelDropdownRef.current && !modelDropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      const insideAnchor = modelDropdownRef.current?.contains(target)
+      const insidePanel = dropdownPanelRef.current?.contains(target)
+      if (!insideAnchor && !insidePanel) {
         setShowModelDropdown(false)
       }
     }
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setShowModelDropdown(false)
+    }
+    const handleScrollOrResize = (event: Event): void => {
+      if (event.type === 'scroll' && dropdownPanelRef.current?.contains(event.target as Node)) {
+        return
+      }
+      updateDropdownPosition()
+    }
     document.addEventListener('mousedown', handleOutsideClick)
-    return () => document.removeEventListener('mousedown', handleOutsideClick)
-  }, [showModelDropdown])
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('resize', handleScrollOrResize)
+    window.addEventListener('scroll', handleScrollOrResize, true)
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('resize', handleScrollOrResize)
+      window.removeEventListener('scroll', handleScrollOrResize, true)
+    }
+  }, [showModelDropdown, updateDropdownPosition])
 
   const updateDraft = (patch: Partial<ModelProfile>): void => {
     if ('baseUrl' in patch || 'apiKey' in patch) {
@@ -540,7 +592,7 @@ export function ModelConfigPanel({ store }: ModelConfigPanelProps): React.JSX.El
               </div>
               <div className="model-card-body">
                 {/* 模型选择器 (Taste-Skill 集成式 Model Picker) */}
-                <div className="model-field" ref={modelDropdownRef}>
+                <div className="model-field">
                   <div className="field-label-split">
                     <label htmlFor="model-cfg-selector" className="field-label">模型架构 (Model ID)</label>
                     <div className="field-action-group">
@@ -559,7 +611,7 @@ export function ModelConfigPanel({ store }: ModelConfigPanelProps): React.JSX.El
 
                   {/* 组合输入栏 */}
                   <div className="model-picker-composite">
-                    <div className="model-picker-input-box">
+                    <div className="model-picker-input-box" ref={modelDropdownRef}>
                       <span className="model-picker-brand-icon">
                         <img src={getModelIcon(draft.model, draft.provider)} alt="" />
                       </span>
@@ -613,15 +665,27 @@ export function ModelConfigPanel({ store }: ModelConfigPanelProps): React.JSX.El
                     </div>
                   )}
 
-                  {/* 自定义模型选择下拉面板 */}
-                  {showModelDropdown && availableModels.length > 0 && (
-                    <div className="model-dropdown-panel" role="dialog" aria-label="可用模型列表">
+                  {/* 自定义模型选择下拉面板（Portal 浮层定位，避免被滚动容器裁剪） */}
+                  {showModelDropdown && availableModels.length > 0 && dropdownRect && typeof document !== 'undefined' && createPortal(
+                    <div
+                      ref={dropdownPanelRef}
+                      className="model-dropdown-panel"
+                      role="listbox"
+                      aria-label="可用模型列表"
+                      style={{
+                        left: `${dropdownRect.left}px`,
+                        width: `${dropdownRect.width}px`,
+                        top: dropdownRect.top !== undefined ? `${dropdownRect.top}px` : 'auto',
+                        bottom: dropdownRect.bottom !== undefined ? `${dropdownRect.bottom}px` : 'auto',
+                        maxHeight: `${dropdownRect.maxHeight}px`
+                      }}
+                    >
                       <div className="dropdown-panel-search">
-                        <Search size={13} className="panel-search-icon" />
+                        <Search size={12} className="panel-search-icon" aria-hidden="true" />
                         <input
                           type="text"
                           className="dropdown-filter-input"
-                          placeholder="快速搜索过滤模型…"
+                          placeholder="搜索模型 ID…"
                           value={modelFilterQuery}
                           onChange={e => setModelFilterQuery(e.target.value)}
                           autoFocus
@@ -631,14 +695,14 @@ export function ModelConfigPanel({ store }: ModelConfigPanelProps): React.JSX.El
                             type="button"
                             className="clear-search-btn"
                             onClick={() => setModelFilterQuery('')}
+                            title="清空搜索"
                           >
                             <X size={12} />
                           </button>
                         )}
-                      </div>
-
-                      <div className="dropdown-panel-meta">
-                        <span>可用模型 ({filteredModels.length} / {availableModels.length})</span>
+                        <span className="dropdown-count-badge">
+                          {filteredModels.length}/{availableModels.length}
+                        </span>
                       </div>
 
                       <div className="dropdown-panel-list">
@@ -653,6 +717,8 @@ export function ModelConfigPanel({ store }: ModelConfigPanelProps): React.JSX.El
                               <button
                                 type="button"
                                 key={m}
+                                role="option"
+                                aria-selected={isSelected}
                                 className={`dropdown-item-row ${isSelected ? 'selected' : ''}`}
                                 onClick={() => {
                                   updateDraft({ model: m })
@@ -662,16 +728,17 @@ export function ModelConfigPanel({ store }: ModelConfigPanelProps): React.JSX.El
                                 <span className="dropdown-item-icon">
                                   <img src={getModelIcon(m, draft.provider)} alt="" />
                                 </span>
-                                <span className="dropdown-item-name">{m}</span>
+                                <span className="dropdown-item-name" title={m}>{m}</span>
                                 {isSelected && (
-                                  <Check size={14} className="dropdown-check-icon" strokeWidth={2.5} />
+                                  <Check size={13} className="dropdown-check-icon" strokeWidth={2.5} aria-hidden="true" />
                                 )}
                               </button>
                             )
                           })
                         )}
                       </div>
-                    </div>
+                    </div>,
+                    document.querySelector<HTMLElement>('.agent-window-container') || document.body
                   )}
                 </div>
 

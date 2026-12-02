@@ -94,7 +94,11 @@ export function ClarificationCard({
             <span className="clarification-popover__pulse" /> 等待你的决定
           </div>
           <div className="clarification-popover__hint">
-            {currentQuestion.allowCustom === false ? '选择要用于子任务的模型' : '选择最合适的一项，或输入你自己的想法'}
+            {currentQuestion.allowCustom === false
+              ? currentQuestion.agentId === 'agentpet'
+                ? '选择要用于 AgentPet 内置子代理的模型'
+                : '选择要用于子代理任务的模型'
+              : '选择最合适的一项，或输入你自己的想法'}
           </div>
         </div>
         <button type="button" className="clarification-popover__skip" onClick={() => respond(true)}>
@@ -141,6 +145,7 @@ export function ClarificationCard({
           <legend>{currentQuestion.question}</legend>
           {isModelSelectionQuestion(currentQuestion) && (currentQuestion.options || []).length > 0 ? (
             <ModelStrengthCapsule
+              agentId={currentQuestion.agentId}
               options={currentQuestion.options || []}
               selectedValue={currentAnswer.selected}
               reasoningEffort={currentAnswer.reasoningEffort}

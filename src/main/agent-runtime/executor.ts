@@ -1435,6 +1435,14 @@ add_mcp_server 只接受服务名称、HTTP 地址或 stdio command/args/cwd；�
                 detail: event.content,
                 rawPayload: event.rawPayload
               }
+            } else if (event.type === 'tool_call_delta') {
+              yield {
+                type: 'tool_call_delta',
+                step: loopCount,
+                name: event.name,
+                argumentsDelta: event.argumentsDelta,
+                rawPayload: event.rawPayload
+              }
             } else if (event.type === 'raw_request') {
               yield { type: 'model_request', step: loopCount, request: event.request }
             } else if (event.type === 'raw_response') {

@@ -6,7 +6,7 @@ import type {
   TaskStepExecutionResult,
   TaskStepExecutor
 } from './types'
-import { TaskStore } from './task-store'
+import { taskStore, type TaskStore } from './task-store'
 import { buildTaskStepPrompt } from './prompt-builder'
 import { getReadyPendingSteps, validateTaskDependencies } from './task-scheduler'
 import { evaluateWorkflowCondition } from './workflow-validation'
@@ -46,7 +46,7 @@ export class TaskRunner {
   private readonly controls = new Map<string, Promise<unknown>>()
   private readonly listeners = new Set<(update: TaskRunUpdate) => void>()
 
-  public constructor(private readonly store = new TaskStore()) {}
+  public constructor(private readonly store: TaskStore = taskStore) {}
 
   public setExecutor(executor: TaskStepExecutor): void {
     this.executor = executor
@@ -248,8 +248,11 @@ export class TaskRunner {
     if (!events.length) return
     const snapshot = await this.store.getRun(taskRunId)
     if (!snapshot) return
+    await this.store.appendEvents(
+      taskRunId,
+      events.map(event => ({ stepId: event.taskStepId, type: event.action, payload: event.payload || {} }))
+    )
     for (const event of events) {
-      await this.store.appendEvent(taskRunId, event.taskStepId, event.action, event.payload || {})
       const update = { taskRunId, run: snapshot.run, steps: snapshot.steps, ...event }
       for (const listener of this.listeners) {
         try { listener(update) } catch (error) { console.error('[TaskRunner] update listener failed', error) }
@@ -276,46 +279,60 @@ export class TaskRunner {
     await this.store.setRunStatus(taskRunId, 'running', 'execution_started')
     await this.publish(taskRunId, 'execution_started')
 
-    while (!signal.aborted) {
-      const snapshot = await this.store.getRun(taskRunId)
-      if (!snapshot) return null
-      if (snapshot.run.status === 'paused' || snapshot.run.status === 'cancelled') return snapshot.run
+    const inFlight = new Map<string, { agentId?: string; promise: Promise<void> }>()
+    try {
+      while (!signal.aborted) {
+        const snapshot = await this.store.getRun(taskRunId)
+        if (!snapshot) return null
+        if (snapshot.run.status === 'paused' || snapshot.run.status === 'cancelled') return snapshot.run
 
-      const pending = snapshot.steps.filter(step => step.status === 'pending')
-      if (pending.length === 0) {
-        const failed = snapshot.steps.some(step => step.status === 'failed' || step.status === 'blocked')
-        const run = await this.store.setRunStatus(taskRunId, failed ? 'blocked' : 'completed', failed ? 'step_failed' : 'all_steps_completed')
-        if (run) await this.publish(taskRunId, failed ? 'blocked' : 'completed')
-        return run
-      }
-
-      const dependencyErrors = validateTaskDependencies(snapshot.steps)
-      const ready = dependencyErrors.length === 0 ? getReadyPendingSteps(snapshot.steps) : []
-      if (ready.length === 0) {
-        for (const step of pending) {
-          await this.store.setStepStatus(taskRunId, step.id, 'blocked', {
-            detail: dependencyErrors.length ? dependencyErrors.join('; ') : 'Dependencies cannot be satisfied.'
-          })
+        const pending = snapshot.steps.filter(step => step.status === 'pending' && !inFlight.has(step.id))
+        if (pending.length === 0 && inFlight.size === 0) {
+          const failed = snapshot.steps.some(step => step.status === 'failed' || step.status === 'blocked')
+          const run = await this.store.setRunStatus(taskRunId, failed ? 'blocked' : 'completed', failed ? 'step_failed' : 'all_steps_completed')
+          if (run) await this.publish(taskRunId, failed ? 'blocked' : 'completed')
+          return run
         }
-        const run = await this.store.setRunStatus(taskRunId, 'blocked', 'dependency_deadlock')
-        if (run) await this.publish(taskRunId, 'dependency_deadlock')
-        return run
-      }
 
-      const batch: TaskStep[] = []
-      let antigravitySelected = false
-      for (const step of ready) {
-        if (batch.length >= maxConcurrency) break
-        // Multiple simultaneous agy cold starts frequently fail during Google's
-        // eligibility/profile requests. Serialize Antigravity while still allowing
-        // other agents to use the remaining global concurrency slots.
-        if (step.agentId === 'antigravity') {
-          if (antigravitySelected) continue
-          antigravitySelected = true
+        const dependencyErrors = validateTaskDependencies(snapshot.steps)
+        const ready = dependencyErrors.length === 0
+          ? getReadyPendingSteps(snapshot.steps).filter(step => !inFlight.has(step.id))
+          : []
+        if (ready.length === 0 && inFlight.size === 0) {
+          for (const step of pending) {
+            await this.store.setStepStatus(taskRunId, step.id, 'blocked', {
+              detail: dependencyErrors.length ? dependencyErrors.join('; ') : 'Dependencies cannot be satisfied.'
+            })
+          }
+          const run = await this.store.setRunStatus(taskRunId, 'blocked', 'dependency_deadlock')
+          if (run) await this.publish(taskRunId, 'dependency_deadlock')
+          return run
         }
-        batch.push(step)
+
+        let antigravityRunning = Array.from(inFlight.values()).some(entry => entry.agentId === 'antigravity')
+        for (const step of ready) {
+          if (inFlight.size >= maxConcurrency) break
+          // Multiple simultaneous agy cold starts frequently fail during Google's
+          // eligibility/profile requests. Serialize Antigravity while still allowing
+          // other agents to use the remaining global concurrency slots.
+          if (step.agentId === 'antigravity') {
+            if (antigravityRunning) continue
+            antigravityRunning = true
+          }
+          const promise = this.executeStep(snapshot.run, step, snapshot.steps, signal)
+            .finally(() => {
+              inFlight.delete(step.id)
+            })
+          inFlight.set(step.id, { agentId: step.agentId, promise })
+        }
+
+        if (inFlight.size === 0) break
+        await Promise.race(Array.from(inFlight.values(), entry => entry.promise))
       }
-      await Promise.all(batch.map(step => this.executeStep(snapshot.run, step, snapshot.steps, signal)))
+    } finally {
+      if (inFlight.size > 0) {
+        await Promise.allSettled(Array.from(inFlight.values(), entry => entry.promise))
+      }
     }
 
     return (await this.store.getRun(taskRunId))?.run || null

@@ -124,7 +124,7 @@ function getDisplayTitle(session: Session): string {
 // 扁平化的渲染单元
 type RenderRow =
   | { type: 'header'; key: string; groupKey: GroupKey; label: string }
-  | { type: 'workspace'; key: string; path: string; count: number }
+  | { type: 'workspace'; key: string; path: string }
   | { type: 'showMore'; key: string; groupId: string; remaining: number; isWorkspace?: boolean }
   | { type: 'item'; key: string; session: Session }
 
@@ -352,8 +352,7 @@ export function RecentSessionList(props: Props): React.JSX.Element {
         out.push({
           type: 'workspace',
           key: `workspace-${path}`,
-          path,
-          count: workspaceSessions.length
+          path
         })
         if (!collapsedWorkspaces[path]) {
           appendSessions(`workspace:${path}`, workspaceSessions, true)
@@ -489,8 +488,8 @@ export function RecentSessionList(props: Props): React.JSX.Element {
             >
               <FolderOpen
                 className="workspace-group-icon"
-                size={16}
-                strokeWidth={1.8}
+                size={15}
+                strokeWidth={1.85}
                 aria-hidden="true"
               />
               <span className="workspace-group-name">{workspaceName}</span>

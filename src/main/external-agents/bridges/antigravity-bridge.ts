@@ -110,8 +110,11 @@ export class AntigravityAcpBridge {
     }
     return output.split(/\r?\n/).map(line => line.trim()).filter(line => line && !/fetching available models/i.test(line))
       .map(line => {
-        const id = line.split(/\s{2,}|\t/)[0].replace(/^[-*]\s*/, '').trim()
-        return { id, name: line.replace(/^[-*]\s*/, ''), source: 'cli' as const }
+        const cleaned = line.replace(/^[-*]\s*/, '').trim()
+        const parts = cleaned.split(/\s{2,}|\t/).map(part => part.trim()).filter(Boolean)
+        const id = parts[0] || ''
+        const displayName = parts.slice(1).join(' ').trim()
+        return { id, name: displayName || id, source: 'cli' as const }
       }).filter(model => model.id)
   }
 

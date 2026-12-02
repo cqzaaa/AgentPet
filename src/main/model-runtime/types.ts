@@ -53,6 +53,7 @@ export interface ModelProvider {
   ): AsyncGenerator<
     | { type: 'delta'; content: string; rawPayload?: unknown }
     | { type: 'reasoning_delta'; content: string; rawPayload?: unknown }
+    | { type: 'tool_call_delta'; name?: string; argumentsDelta?: string; rawPayload?: unknown }
     | { type: 'raw_request'; request: ModelRawRequest }
     | { type: 'raw_response'; response: ModelRawResponse }
     | { type: 'message'; message: ChatMessage },

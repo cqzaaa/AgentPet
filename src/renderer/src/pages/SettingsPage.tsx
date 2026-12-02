@@ -10,6 +10,7 @@ import {
   Check,
   ChevronDown,
   Cpu,
+  Database,
   FolderOpen,
   HardDrive,
   MessageSquare,
@@ -23,6 +24,7 @@ import {
   Volume2,
   X
 } from 'lucide-react'
+import './SettingsPage.css'
 
 interface SettingsPageProps {
   store: AppStore
@@ -116,409 +118,442 @@ export function SettingsPage({ store }: SettingsPageProps): React.JSX.Element {
   }, [openAvatarDropdownId])
 
   return (
-    <div className="settings-page-root" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, overflow: 'hidden' }}>
+    <div className="settings-page-root">
       {/* Sub Nav */}
-      <div className="sub-tab-nav" style={{ flexShrink: 0 }}>
-        <div
-          className={`sub-tab-item ${settingsSubTab === 'keys' ? 'active' : ''}`}
+      <nav className="settings-sub-nav" aria-label="设置模块">
+        <button
+          type="button"
+          className={`settings-sub-tab ${settingsSubTab === 'keys' ? 'active' : ''}`}
           onClick={() => setSettingsSubTab('keys')}
         >
-          <Cpu size={14} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />
+          <Cpu size={13} strokeWidth={2} aria-hidden="true" />
           <span>模型配置</span>
-        </div>
-        <div
-          className={`sub-tab-item ${settingsSubTab === 'agents' ? 'active' : ''}`}
+        </button>
+        <button
+          type="button"
+          className={`settings-sub-tab ${settingsSubTab === 'agents' ? 'active' : ''}`}
           onClick={() => setSettingsSubTab('agents')}
         >
-          <Bot size={14} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />
+          <Bot size={13} strokeWidth={2} aria-hidden="true" />
           <span>Agents</span>
-        </div>
-        <div
-          className={`sub-tab-item ${settingsSubTab === 'storage' ? 'active' : ''}`}
+        </button>
+        <button
+          type="button"
+          className={`settings-sub-tab ${settingsSubTab === 'storage' ? 'active' : ''}`}
           onClick={() => setSettingsSubTab('storage')}
         >
-          <HardDrive size={14} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />
+          <HardDrive size={13} strokeWidth={2} aria-hidden="true" />
           <span>本地存储</span>
-        </div>
-        <div
-          className={`sub-tab-item ${settingsSubTab === 'avatar' ? 'active' : ''}`}
+        </button>
+        <button
+          type="button"
+          className={`settings-sub-tab ${settingsSubTab === 'avatar' ? 'active' : ''}`}
           onClick={() => setSettingsSubTab('avatar')}
         >
-          <Cat size={14} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />
+          <Cat size={13} strokeWidth={2} aria-hidden="true" />
           <span>虚拟体设置</span>
-        </div>
-      </div>
+        </button>
+      </nav>
 
       {/* Sub Panel */}
-      <div className="sub-content-panel" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div className="settings-content-host">
         {/* ── 模型配置 ── */}
         {settingsSubTab === 'keys' && <ModelConfigPanel store={store} />}
         {/* ── Agents 配置 ── */}
         {settingsSubTab === 'agents' && <AgentSettingsPanel showToast={showToast} />}
         {/* ── 本地存储 ── */}
         {settingsSubTab === 'storage' && (
-          <div className="settings-sub-panel" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
-            <div className="form-desc-text">
-              设置统一的顶头数据目录。系统将自动在该目录下建立并迁移您的聊天记录（chat/）、虚拟体形象（live2d/）、技能扩展包（skills/）及记忆信息（memory/）。如果留空保存，则退回默认的应用数据目录。
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">当前生效的物理路径</label>
-              <div className="storage-path-display" style={{ wordBreak: 'break-all' }}>{actualStoragePath || '正在加载路径信息...'}</div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">设置自定义存储路径</label>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="点击选择自定义存储路径"
-                  value={storageInputPath}
-                  onChange={e => setStorageInputPath(e.target.value)}
-                  onClick={async () => {
-                    const path = await window.api.selectDirectory({ title: '选择自定义存储路径' })
-                    if (path) setStorageInputPath(path)
-                  }}
-                  readOnly
-                  style={{ flex: 1, cursor: 'pointer' }}
-                  title="点击选择自定义存储路径"
-                />
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={async () => {
-                    const path = await window.api.selectDirectory({ title: '选择自定义存储路径' })
-                    if (path) setStorageInputPath(path)
-                  }}
-                  style={{ whiteSpace: 'nowrap', padding: '0 14px', height: '38px', borderRadius: '6px', fontSize: '12.5px' }}
-                >
-                  <FolderOpen size={16} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />
-                  选择文件夹
-                </button>
-              </div>
-            </div>
-
-            <div className="action-row">
-              <button className="btn-primary" onClick={handleSaveStoragePath}>
-                <Save size={16} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />
-                保存路径并迁移技能包
-              </button>
-            </div>
-
-            {storageSaveStatus.type !== 'idle' && (
-              <div className={`test-res-box ${storageSaveStatus.type === 'success' ? 'success' : 'failed'}`}>
-                {storageSaveStatus.message}
-              </div>
-            )}
-
-            <div className="form-group" style={{ marginTop: '22px' }}>
-              <label className="form-label">工具调用缓存</label>
-              <div style={{ padding: '14px 16px', border: '1px solid var(--border-color, rgba(128,128,128,0.2))', borderRadius: '8px', background: 'var(--bg-secondary, rgba(128,128,128,0.04))' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
-                  <div>
-                    <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '5px' }}>
-                      {isLoadingToolCache ? '正在统计...' : `${toolCacheStats.fileCount} 个文件 · ${formatBytes(toolCacheStats.totalBytes)}`}
-                    </div>
-                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-                      超大的工具输出会保存在这里，上下文只保留预览、路径和 grep/分页读取指令，以减少 Token 占用。缓存可安全删除，但旧经验 Markdown 中的缓存链接可能失效。
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={isLoadingToolCache || toolCacheStats.fileCount === 0}
-                    onClick={() => void handleClearToolCache()}
-                    style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-                  >
-                    <Trash2 size={15} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />
-                    清理工具调用缓存
-                  </button>
+          <div className="settings-scroll-pane">
+            <div className="settings-module-shell">
+              <div className="settings-module-header">
+                <div className="settings-module-heading">
+                  <h2 className="settings-module-title">本地存储</h2>
+                  <p className="settings-module-desc">
+                    统一管理聊天记录（chat/）、虚拟体形象（live2d/）、技能扩展包（skills/）与记忆信息（memory/）的根目录，以及工具调用输出缓存。
+                  </p>
                 </div>
               </div>
+
+              <section className="settings-card" aria-label="数据存储目录">
+                <div className="settings-card-header">
+                  <div className="settings-card-title-group">
+                    <HardDrive size={14} strokeWidth={2} className="settings-card-icon" aria-hidden="true" />
+                    <h3 className="settings-card-title">数据存储目录</h3>
+                  </div>
+                  <span className="settings-card-meta">保存后自动迁移技能包与数据</span>
+                </div>
+
+                <div className="settings-card-body">
+                  <div className="settings-field">
+                    <label className="settings-field-label">当前生效的物理路径</label>
+                    <div className="settings-path-box">{actualStoragePath || '正在加载路径信息...'}</div>
+                  </div>
+
+                  <div className="settings-field">
+                    <label className="settings-field-label">自定义存储路径</label>
+                    <div className="settings-input-row">
+                      <input
+                        type="text"
+                        className="settings-input is-picker"
+                        placeholder="点击选择自定义存储路径，留空则恢复默认目录"
+                        value={storageInputPath}
+                        onChange={e => setStorageInputPath(e.target.value)}
+                        onClick={async () => {
+                          const path = await window.api.selectDirectory({ title: '选择自定义存储路径' })
+                          if (path) setStorageInputPath(path)
+                        }}
+                        readOnly
+                        title="点击选择自定义存储路径"
+                      />
+                      <button
+                        type="button"
+                        className="settings-btn settings-btn-secondary settings-btn-input"
+                        onClick={async () => {
+                          const path = await window.api.selectDirectory({ title: '选择自定义存储路径' })
+                          if (path) setStorageInputPath(path)
+                        }}
+                      >
+                        <FolderOpen size={13} strokeWidth={2} aria-hidden="true" />
+                        <span>选择文件夹</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {storageSaveStatus.type !== 'idle' && (
+                    <div className={`settings-status-banner ${storageSaveStatus.type === 'success' ? 'is-success' : 'is-error'}`}>
+                      {storageSaveStatus.message}
+                    </div>
+                  )}
+                </div>
+
+                <div className="settings-card-footer">
+                  <span className="settings-footer-hint">如果留空保存，将退回默认的应用数据目录。</span>
+                  <button type="button" className="settings-btn settings-btn-primary" onClick={handleSaveStoragePath}>
+                    <Save size={13} strokeWidth={2} aria-hidden="true" />
+                    <span>保存路径并迁移技能包</span>
+                  </button>
+                </div>
+              </section>
+
+              <section className="settings-card" aria-label="工具调用缓存">
+                <div className="settings-inline-row">
+                  <div className="settings-inline-row-main">
+                    <div className="settings-row-icon-badge">
+                      <Database size={14} strokeWidth={2} aria-hidden="true" />
+                    </div>
+                    <div className="settings-row-copy">
+                      <div className="settings-row-title-line">
+                        <span className="settings-row-title">工具调用缓存</span>
+                        <span className="settings-stat-pill">
+                          {isLoadingToolCache ? '正在统计…' : `${toolCacheStats.fileCount} 个文件 · ${formatBytes(toolCacheStats.totalBytes)}`}
+                        </span>
+                      </div>
+                      <span className="settings-row-desc">
+                        超大的工具输出会保存在这里，上下文只保留预览、路径与分页读取指令以减少 Token 占用。缓存可安全删除，但旧经验 Markdown 中的缓存链接可能失效。
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="settings-btn settings-btn-secondary"
+                    disabled={isLoadingToolCache || toolCacheStats.fileCount === 0}
+                    onClick={() => void handleClearToolCache()}
+                  >
+                    <Trash2 size={13} strokeWidth={2} aria-hidden="true" />
+                    <span>清理缓存</span>
+                  </button>
+                </div>
+              </section>
             </div>
           </div>
         )}
 
         {/* ── 虚拟体设置 ── */}
         {settingsSubTab === 'avatar' && (
-          <div className="settings-sub-panel" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
-            <div className="form-desc-text">
-              在这里更换挂件的 Live2D 形象。您可以点击“导入虚拟体”将外部模型拷贝归档到统一存储包中，系统会自动在此页面生成卡片列表供您一键切换。
-            </div>
+          <div className="settings-scroll-pane">
+            <div className="settings-module-shell">
+              <div className="settings-module-header">
+                <div className="settings-module-heading">
+                  <h2 className="settings-module-title">虚拟体设置</h2>
+                  <p className="settings-module-desc">
+                    管理桌面挂件的 Live2D 形象、语音播报和模型微调参数。导入的外部模型会自动归档到统一存储目录。
+                  </p>
+                </div>
 
-            {/* TTS 语音开关 */}
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: '12px',
-              padding: '12px 16px', marginBottom: '20px',
-              background: 'var(--bg-secondary, #f8f9fa)',
-              borderRadius: '8px', border: '1px solid var(--border-color, #e9ecef)',
-              flexWrap: 'wrap'
-            }}>
-              <Volume2 size={17} strokeWidth={2} aria-hidden="true" />
-              <span style={{ fontSize: '13px', fontWeight: 500 }}>语音朗读</span>
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)', flex: 1, minWidth: '180px' }}>
-                开启后 LLM 回复将自动朗读，声音在下方虚拟体卡片中设置
-              </span>
-              <div
-                onClick={() => {
-                  const next = !ttsEnabled
-                  setTtsEnabled(next)
-                  localStorage.setItem('agentpet_tts_enabled', String(next))
-                }}
-                style={{
-                  width: '44px', height: '24px', borderRadius: '12px',
-                  background: ttsEnabled ? 'var(--accent-color, #4f8cff)' : '#ccc',
-                  cursor: 'pointer', position: 'relative', transition: 'background 0.2s',
-                  flexShrink: 0
-                }}
-              >
-                <div style={{
-                  width: '20px', height: '20px', borderRadius: '50%',
-                  background: '#fff', position: 'absolute', top: '2px',
-                  left: ttsEnabled ? '22px' : '2px',
-                  transition: 'left 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
-                }} />
+                <div className="settings-header-actions">
+                  {(customModelDir || customModelFile) && (
+                    <button
+                      type="button"
+                      className="settings-btn settings-btn-secondary"
+                      onClick={async () => {
+                        if (await requestConfirmation({
+                          title: '恢复为默认形象？',
+                          description: '将清除当前自定义形象配置，并还原为系统内置默认形象。',
+                          confirmLabel: '确认恢复',
+                          tone: 'warning'
+                        })) {
+                          await window.api.clearCustomModel()
+                          setCustomModelDir('')
+                          setCustomModelFile('')
+                          showToast('已恢复为默认形象！', 'success')
+                        }
+                      }}
+                    >
+                      <RotateCcw size={13} strokeWidth={2} aria-hidden="true" />
+                      <span>恢复默认</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="settings-btn settings-btn-primary"
+                    onClick={async () => {
+                      try {
+                        const res = await window.api.selectModelDir()
+                        if (res) {
+                          setCustomModelDir(res.customModelDir)
+                          setCustomModelFile(res.customModelFile)
+                          await refreshAvatarsList()
+                          showToast('虚拟体导入并启用成功！', 'success')
+                        }
+                      } catch (e: any) {
+                        showToast(e.message || '更换虚拟体失败', 'error')
+                      }
+                    }}
+                  >
+                    <Upload size={13} strokeWidth={2} aria-hidden="true" />
+                    <span>导入虚拟体</span>
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <div className="action-row" style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={async () => {
-                  try {
-                    const res = await window.api.selectModelDir()
-                    if (res) {
-                      setCustomModelDir(res.customModelDir)
-                      setCustomModelFile(res.customModelFile)
-                      await refreshAvatarsList()
-                      showToast('虚拟体导入并启用成功！', 'success')
-                    }
-                  } catch (e: any) {
-                    showToast(e.message || '更换虚拟体失败', 'error')
-                  }
-                }}
-              >
-                <Upload size={16} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />
-                导入并启用新虚拟体
-              </button>
-              {(customModelDir || customModelFile) && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={async () => {
-                    if (await requestConfirmation({
-                      title: '恢复为默认形象？',
-                      description: '将清除当前自定义形象配置，并还原为系统内置默认形象。',
-                      confirmLabel: '确认恢复',
-                      tone: 'warning'
-                    })) {
-                      await window.api.clearCustomModel()
-                      setCustomModelDir('')
-                      setCustomModelFile('')
-                      showToast('已恢复为默认形象！', 'success')
-                    }
-                  }}
-                >
-                  <RotateCcw size={16} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />
-                  恢复默认形象
-                </button>
-              )}
-            </div>
+              {/* TTS 语音开关 */}
+              <section className="settings-card" aria-label="语音朗读设置">
+                <div className="settings-inline-row">
+                  <div className="settings-inline-row-main">
+                    <div className="settings-row-icon-badge">
+                      <Volume2 size={14} strokeWidth={2} aria-hidden="true" />
+                    </div>
+                    <div className="settings-row-copy">
+                      <span className="settings-row-title">语音朗读</span>
+                      <span className="settings-row-desc">
+                        开启后大模型回复将自动朗读，具体音色可在下方虚拟体参数中单独设置。
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={ttsEnabled}
+                    aria-label="切换语音朗读"
+                    className={`settings-switch ${ttsEnabled ? 'is-on' : ''}`}
+                    onClick={() => {
+                      const next = !ttsEnabled
+                      setTtsEnabled(next)
+                      localStorage.setItem('agentpet_tts_enabled', String(next))
+                    }}
+                  >
+                    <span className="settings-switch-thumb" />
+                  </button>
+                </div>
+              </section>
 
-            <div className="settings-section-title" style={{ marginBottom: '16px' }}>本地形象库</div>
+              {/* 本地形象库 */}
+              <section className="settings-card" aria-label="本地形象库">
+                <div className="settings-card-header">
+                  <div className="settings-card-title-group">
+                    <Cat size={14} strokeWidth={2} className="settings-card-icon" aria-hidden="true" />
+                    <h3 className="settings-card-title">本地形象库</h3>
+                  </div>
+                  <span className="settings-card-meta">共 {avatarList.length} 个形象</span>
+                </div>
 
-            <div className="avatar-table-container mcp-table-container" style={{ overflowX: 'auto', maxWidth: '100%', WebkitOverflowScrolling: 'touch' }}>
-              <table className="mcp-table">
-                <thead>
-                  <tr>
-                    <th>形象标识 (图标)</th>
-                    <th>虚拟体名称</th>
-                    <th>语言风格</th>
-                    <th>语音声音</th>
-                    <th style={{ width: '100px', textAlign: 'center' }}>启用状态</th>
-                    <th style={{ width: '140px', textAlign: 'right' }}>操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {avatarList.map(avatar => {
-                    const isActive = avatar.isDefault ? (!customModelDir && !customModelFile) : (customModelDir === avatar.dir)
-                    return (
-                      <tr key={avatar.id} className="mcp-table-row">
-                        <td style={{ textAlign: 'center' }}>
-                          {avatar.isDefault ? (
-                            <div className="avatar-avatar-box default-avatar" style={{ width: '32px', height: '32px', fontSize: '18px', margin: '0 auto' }}>
-                              <Cat size={18} strokeWidth={2} aria-hidden="true" />
-                            </div>
-                          ) : (
-                            <div className="avatar-avatar-box custom-avatar" style={{ width: '32px', height: '32px', fontSize: '14px', margin: '0 auto' }}>
-                              {avatar.name.substring(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                        </td>
-                        <td style={{ fontWeight: 600, color: 'var(--text-color-strong)' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <span>{avatar.name}</span>
-                            {avatar.isDefault && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>系统内置经典形象</span>}
-                            {!avatar.isDefault && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }} title={avatar.dir}>{avatar.dir}</span>}
-                          </div>
-                        </td>
-                        <td>
-                          {avatar.languageStyle === 'cute'
-                            ? <><Sparkles size={14} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />可爱风格</>
-                            : <><MessageSquare size={14} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />常规风格</>}
-                        </td>
-                        <td style={{ fontSize: '12px' }}>
-                          {(() => {
-                            const voiceMap: Record<string, string> = {
-                              'zh-CN-XiaoxiaoNeural': '萝莉甜妹',
-                              'zh-CN-XiaoyiNeural': '活泼少女',
-                              'zh-CN-XiaoxuanNeural': '可爱萌妹',
-                              'zh-CN-XiaomoNeural': '温柔御姐',
-                              'zh-CN-XiaohanNeural': '知性御姐',
-                              'zh-CN-XiaoruiNeural': '成熟女王',
-                              'zh-CN-XiaozhenNeural': '专业女声',
-                              'zh-CN-YunxiNeural': '活力少年',
-                              'zh-CN-YunjianNeural': '磁性男声',
-                              'zh-CN-YunyangNeural': '新闻播音'
-                            }
-                            return voiceMap[avatar.voice] || avatar.voice || '萝莉甜妹'
-                          })()}
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <span className={`mcp-badge ${isActive ? 'configured' : 'none'}`}>
-                            {isActive ? '使用中' : '未启用'}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <button
-                            type="button"
-                            className="btn-secondary"
-                            style={{ padding: '4px 8px', fontSize: '11px' }}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              if (openAvatarDropdownId === avatar.id) {
-                                setOpenAvatarDropdownId(null)
-                              } else {
-                                const rect = e.currentTarget.getBoundingClientRect()
-                                const spaceBelow = window.innerHeight - rect.bottom
-                                if (spaceBelow < 160) {
-                                  // 空间不足，向上展开
-                                  setDropdownPos({ bottom: window.innerHeight - rect.top + 4, right: window.innerWidth - rect.right })
-                                } else {
-                                  // 空间充足，向下展开
-                                  setDropdownPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right })
-                                }
-                                setOpenAvatarDropdownId(avatar.id)
-                              }
-                            }}
-                          >
-                            <Settings2 size={14} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />
-                            设置
-                            <ChevronDown size={13} strokeWidth={2} className="ui-icon-trailing" aria-hidden="true" />
-                          </button>
-
-                          {openAvatarDropdownId === avatar.id && (
-                            <div
-                              style={{
-                                position: 'fixed',
-                                top: dropdownPos.top !== undefined ? `${dropdownPos.top}px` : 'auto',
-                                bottom: dropdownPos.bottom !== undefined ? `${dropdownPos.bottom}px` : 'auto',
-                                right: `${dropdownPos.right}px`,
-                                background: 'var(--bg-card)',
-                                border: '1px solid var(--border-card)',
-                                borderRadius: '6px',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                                zIndex: 9999,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                minWidth: '120px',
-                                overflow: 'hidden'
-                              }}
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {!isActive && (
-                                <div
-                                  style={{ padding: '8px 12px', cursor: 'pointer', fontSize: '12px', textAlign: 'left', display: 'flex', gap: '8px', alignItems: 'center' }}
-                                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-app)'}
-                                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                                  onClick={async () => {
-                                    try {
-                                      if (avatar.isDefault) {
-                                        await window.api.clearCustomModel()
-                                        setCustomModelDir('')
-                                        setCustomModelFile('')
-                                      } else {
-                                        const res = await window.api.switchAvatar({ dir: avatar.dir, configFile: avatar.configFile })
-                                        setCustomModelDir(res.customModelDir)
-                                        setCustomModelFile(res.customModelFile)
-                                      }
-                                      showToast('已启用此虚拟形象！', 'success')
-                                    } catch (err: any) {
-                                      showToast(err.message || '切换形象失败', 'error')
-                                    }
-                                    setOpenAvatarDropdownId(null)
-                                  }}
-                                >
-                                  <Check size={14} strokeWidth={2} aria-hidden="true" />
-                                  启用
+                <div className="settings-table-scroll">
+                  <table className="settings-table">
+                    <thead>
+                      <tr>
+                        <th>虚拟体</th>
+                        <th>语言风格</th>
+                        <th>语音声音</th>
+                        <th style={{ width: '92px', textAlign: 'center' }}>状态</th>
+                        <th style={{ width: '96px', textAlign: 'right' }}>操作</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {avatarList.map(avatar => {
+                        const isActive = avatar.isDefault ? (!customModelDir && !customModelFile) : (customModelDir === avatar.dir)
+                        return (
+                          <tr key={avatar.id}>
+                            <td>
+                              <div className="settings-avatar-cell">
+                                {avatar.isDefault ? (
+                                  <div className="settings-avatar-thumb is-default">
+                                    <Cat size={15} strokeWidth={2} aria-hidden="true" />
+                                  </div>
+                                ) : (
+                                  <div className="settings-avatar-thumb is-custom">
+                                    {avatar.name.substring(0, 2).toUpperCase()}
+                                  </div>
+                                )}
+                                <div className="settings-avatar-info">
+                                  <span className="settings-avatar-name">{avatar.name}</span>
+                                  {avatar.isDefault ? (
+                                    <span className="settings-avatar-sub">系统内置经典形象</span>
+                                  ) : (
+                                    <span className="settings-avatar-sub" title={avatar.dir}>{avatar.dir}</span>
+                                  )}
                                 </div>
-                              )}
-                              <div
-                                style={{ padding: '8px 12px', cursor: 'pointer', fontSize: '12px', textAlign: 'left', display: 'flex', gap: '8px', alignItems: 'center' }}
-                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-app)'}
-                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                                onClick={() => {
-                                  setEditingAvatar(avatar)
-                                  setEditAvatarName(avatar.name)
-                                  setEditAvatarStyle(avatar.languageStyle || 'normal')
-                                  setEditAvatarVoice(avatar.voice || 'zh-CN-XiaoxiaoNeural')
-                                  setEditAvatarScale(avatar.scale ?? 1.0)
-                                  setEditAvatarXOffset(avatar.xOffset ?? 0)
-                                  setEditAvatarYOffset(avatar.yOffset ?? 0)
-                                  setShowEditAvatarModal(true)
-                                  setOpenAvatarDropdownId(null)
+                              </div>
+                            </td>
+                            <td>
+                              <span className="settings-style-chip">
+                                {avatar.languageStyle === 'cute' ? (
+                                  <><Sparkles size={13} strokeWidth={2} aria-hidden="true" />可爱风格</>
+                                ) : (
+                                  <><MessageSquare size={13} strokeWidth={2} aria-hidden="true" />常规风格</>
+                                )}
+                              </span>
+                            </td>
+                            <td>
+                              {(() => {
+                                const voiceMap: Record<string, string> = {
+                                  'zh-CN-XiaoxiaoNeural': '萝莉甜妹',
+                                  'zh-CN-XiaoyiNeural': '活泼少女',
+                                  'zh-CN-XiaoxuanNeural': '可爱萌妹',
+                                  'zh-CN-XiaomoNeural': '温柔御姐',
+                                  'zh-CN-XiaohanNeural': '知性御姐',
+                                  'zh-CN-XiaoruiNeural': '成熟女王',
+                                  'zh-CN-XiaozhenNeural': '专业女声',
+                                  'zh-CN-YunxiNeural': '活力少年',
+                                  'zh-CN-YunjianNeural': '磁性男声',
+                                  'zh-CN-YunyangNeural': '新闻播音'
+                                }
+                                return voiceMap[avatar.voice] || avatar.voice || '萝莉甜妹'
+                              })()}
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className={`settings-badge ${isActive ? 'is-success' : 'is-neutral'}`}>
+                                {isActive ? '使用中' : '未启用'}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <button
+                                type="button"
+                                className="settings-btn settings-btn-secondary settings-btn-sm"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  if (openAvatarDropdownId === avatar.id) {
+                                    setOpenAvatarDropdownId(null)
+                                  } else {
+                                    const rect = e.currentTarget.getBoundingClientRect()
+                                    const spaceBelow = window.innerHeight - rect.bottom
+                                    if (spaceBelow < 160) {
+                                      setDropdownPos({ bottom: window.innerHeight - rect.top + 4, right: window.innerWidth - rect.right })
+                                    } else {
+                                      setDropdownPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right })
+                                    }
+                                    setOpenAvatarDropdownId(avatar.id)
+                                  }
                                 }}
                               >
-                                <Pencil size={14} strokeWidth={2} aria-hidden="true" />
-                                编辑
-                              </div>
-                              {!avatar.isDefault && (
+                                <Settings2 size={12} strokeWidth={2} aria-hidden="true" />
+                                <span>操作</span>
+                                <ChevronDown size={12} strokeWidth={2} aria-hidden="true" />
+                              </button>
+
+                              {openAvatarDropdownId === avatar.id && (
                                 <div
-                                  style={{ padding: '8px 12px', cursor: 'pointer', fontSize: '12px', textAlign: 'left', color: '#ef4444', borderTop: '1px solid var(--border-card)', display: 'flex', gap: '8px', alignItems: 'center' }}
-                                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-app)'}
-                                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                                  onClick={async () => {
-                                    setOpenAvatarDropdownId(null)
-                                    if (await requestConfirmation({
-                                      title: `彻底删除形象 [${avatar.name}]？`,
-                                      description: '这会物理清空对应的本地模型文件夹，此操作不可撤销。',
-                                      confirmLabel: '彻底删除',
-                                      tone: 'danger'
-                                    })) {
-                                      try {
-                                        await window.api.deleteAvatar(avatar.dir)
-                                        await refreshAvatarsList()
-                                        showToast('形象已成功删除。', 'success')
-                                      } catch (err: any) {
-                                        showToast(err.message || err, 'error')
-                                      }
-                                    }
+                                  className="settings-dropdown-menu"
+                                  style={{
+                                    top: dropdownPos.top !== undefined ? `${dropdownPos.top}px` : 'auto',
+                                    bottom: dropdownPos.bottom !== undefined ? `${dropdownPos.bottom}px` : 'auto',
+                                    right: `${dropdownPos.right}px`
                                   }}
+                                  onClick={(e) => e.stopPropagation()}
                                 >
-                                  <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
-                                  删除
+                                  {!isActive && (
+                                    <button
+                                      type="button"
+                                      className="settings-dropdown-item"
+                                      onClick={async () => {
+                                        try {
+                                          if (avatar.isDefault) {
+                                            await window.api.clearCustomModel()
+                                            setCustomModelDir('')
+                                            setCustomModelFile('')
+                                          } else {
+                                            const res = await window.api.switchAvatar({ dir: avatar.dir, configFile: avatar.configFile })
+                                            setCustomModelDir(res.customModelDir)
+                                            setCustomModelFile(res.customModelFile)
+                                          }
+                                          showToast('已启用此虚拟形象！', 'success')
+                                        } catch (err: any) {
+                                          showToast(err.message || '切换形象失败', 'error')
+                                        }
+                                        setOpenAvatarDropdownId(null)
+                                      }}
+                                    >
+                                      <Check size={13} strokeWidth={2} aria-hidden="true" />
+                                      <span>启用</span>
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="settings-dropdown-item"
+                                    onClick={() => {
+                                      setEditingAvatar(avatar)
+                                      setEditAvatarName(avatar.name)
+                                      setEditAvatarStyle(avatar.languageStyle || 'normal')
+                                      setEditAvatarVoice(avatar.voice || 'zh-CN-XiaoxiaoNeural')
+                                      setEditAvatarScale(avatar.scale ?? 1.0)
+                                      setEditAvatarXOffset(avatar.xOffset ?? 0)
+                                      setEditAvatarYOffset(avatar.yOffset ?? 0)
+                                      setShowEditAvatarModal(true)
+                                      setOpenAvatarDropdownId(null)
+                                    }}
+                                  >
+                                    <Pencil size={13} strokeWidth={2} aria-hidden="true" />
+                                    <span>编辑参数</span>
+                                  </button>
+                                  {!avatar.isDefault && (
+                                    <>
+                                      <div className="settings-dropdown-divider" />
+                                      <button
+                                        type="button"
+                                        className="settings-dropdown-item is-danger"
+                                        onClick={async () => {
+                                          setOpenAvatarDropdownId(null)
+                                          if (await requestConfirmation({
+                                            title: `彻底删除形象 [${avatar.name}]？`,
+                                            description: '这会物理清空对应的本地模型文件夹，此操作不可撤销。',
+                                            confirmLabel: '彻底删除',
+                                            tone: 'danger'
+                                          })) {
+                                            try {
+                                              await window.api.deleteAvatar(avatar.dir)
+                                              await refreshAvatarsList()
+                                              showToast('形象已成功删除。', 'success')
+                                            } catch (err: any) {
+                                              showToast(err.message || err, 'error')
+                                            }
+                                          }
+                                        }}
+                                      >
+                                        <Trash2 size={13} strokeWidth={2} aria-hidden="true" />
+                                        <span>删除</span>
+                                      </button>
+                                    </>
+                                  )}
                                 </div>
                               )}
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
             </div>
           </div>
         )}
@@ -527,53 +562,63 @@ export function SettingsPage({ store }: SettingsPageProps): React.JSX.Element {
 
       {/* 虚拟体参数编辑弹窗 Modal */}
       {showEditAvatarModal && editingAvatar && (
-        <div className="mcp-modal-overlay">
-          <div className="mcp-modal-card" onClick={e => e.stopPropagation()}>
+        <div
+          className="mcp-modal-overlay"
+          onClick={() => {
+            setShowEditAvatarModal(false)
+            setEditingAvatar(null)
+          }}
+        >
+          <div className="mcp-modal-card settings-modal-card" onClick={e => e.stopPropagation()}>
             <div className="mcp-modal-header">
               <div className="mcp-modal-title">
-                <Pencil size={17} strokeWidth={2} aria-hidden="true" />
+                <Pencil size={15} strokeWidth={2} aria-hidden="true" />
                 <span>编辑虚拟体参数</span>
               </div>
-              <button className="mcp-modal-close-btn" onClick={() => { setShowEditAvatarModal(false); setEditingAvatar(null); }} title="关闭">
-                <X size={18} strokeWidth={2} aria-hidden="true" />
+              <button
+                type="button"
+                className="mcp-modal-close-btn"
+                onClick={() => { setShowEditAvatarModal(false); setEditingAvatar(null) }}
+                title="关闭"
+              >
+                <X size={16} strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
-            <div className="mcp-modal-body">
-              <div>
-                <label className="mcp-form-label">名称别名</label>
-                <input
-                  type="text"
-                  className="mcp-input-fancy"
-                  placeholder="给形象起个名字"
-                  value={editAvatarName}
-                  onChange={e => setEditAvatarName(e.target.value)}
-                />
-              </div>
 
-              <div>
-                <label className="mcp-form-label">语言风格</label>
-                <select
-                  className="mcp-input-fancy"
-                  value={editAvatarStyle}
-                  onChange={e => setEditAvatarStyle(e.target.value)}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <option value="cute">1. 可爱风格</option>
-                  <option value="normal">2. 常规风格（友好）</option>
-                </select>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px' }}>
-                  提示：切换后将影响大模型智能体的语言表达风格。常规为专业友好，可爱为萌系调皮。
+            <div className="settings-modal-body">
+              <div className="settings-modal-grid-2">
+                <div className="settings-field">
+                  <label className="settings-field-label">名称别名</label>
+                  <input
+                    type="text"
+                    className="settings-input"
+                    placeholder="给形象起个名字"
+                    value={editAvatarName}
+                    onChange={e => setEditAvatarName(e.target.value)}
+                  />
+                </div>
+
+                <div className="settings-field">
+                  <label className="settings-field-label">语言风格</label>
+                  <select
+                    className="settings-select"
+                    value={editAvatarStyle}
+                    onChange={e => setEditAvatarStyle(e.target.value)}
+                  >
+                    <option value="cute">可爱风格</option>
+                    <option value="normal">常规风格（友好）</option>
+                  </select>
                 </div>
               </div>
 
-              <div>
-                <label className="mcp-form-label">语音声音</label>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <div className="settings-field">
+                <label className="settings-field-label">语音声音</label>
+                <div className="settings-input-row">
                   <select
-                    className="mcp-input-fancy"
+                    className="settings-select"
                     value={editAvatarVoice}
                     onChange={e => setEditAvatarVoice(e.target.value)}
-                    style={{ cursor: 'pointer', flex: 1 }}
+                    style={{ flex: 1 }}
                   >
                     <option value="zh-CN-XiaoxiaoNeural">萝莉甜妹 (Xiaoxiao)</option>
                     <option value="zh-CN-XiaoyiNeural">活泼少女 (Xiaoyi)</option>
@@ -588,7 +633,7 @@ export function SettingsPage({ store }: SettingsPageProps): React.JSX.Element {
                   </select>
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="settings-btn settings-btn-secondary settings-btn-input"
                     onClick={async () => {
                       try {
                         const buf = await window.api.synthesizeTts('你好呀，我是你的桌面助手！', editAvatarVoice)
@@ -603,119 +648,118 @@ export function SettingsPage({ store }: SettingsPageProps): React.JSX.Element {
                         console.error('试听失败', e)
                       }
                     }}
-                    style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', whiteSpace: 'nowrap' }}
                   >
-                    <AudioLines size={15} strokeWidth={2} className="ui-icon-leading" aria-hidden="true" />
-                    试听
+                    <AudioLines size={13} strokeWidth={2} aria-hidden="true" />
+                    <span>试听</span>
                   </button>
                 </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px' }}>
-                  提示：选择 TTS 语音声音，开启语音后 LLM 回复将自动朗读。
-                </div>
+                <span className="settings-field-help">
+                  语言风格决定回复语气，语音声音将在开启朗读后自动生效。
+                </span>
               </div>
 
-              <div>
-                <label className="mcp-form-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="settings-field">
+                <label className="settings-field-label">
                   <span>微调缩放比例</span>
-                  <span style={{ color: 'var(--accent-color, #4f8cff)', fontWeight: 600 }}>{editAvatarScale.toFixed(2)}x</span>
+                  <span className="settings-field-value">{editAvatarScale.toFixed(2)}x</span>
                 </label>
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <div className="settings-slider-row">
                   <input
                     type="range"
                     min="0.5"
                     max="2.0"
                     step="0.05"
+                    className="settings-range-input"
                     value={editAvatarScale}
                     onChange={e => setEditAvatarScale(parseFloat(e.target.value))}
-                    style={{ flex: 1, accentColor: 'var(--accent-color, #4f8cff)' }}
                   />
                   <input
                     type="number"
                     min="0.5"
                     max="2.0"
                     step="0.05"
+                    className="settings-number-input"
                     value={editAvatarScale}
                     onChange={e => {
                       const val = parseFloat(e.target.value)
                       if (!isNaN(val)) setEditAvatarScale(val)
                     }}
-                    style={{ width: '65px', padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--border-color, rgba(128,128,128,0.2))', background: 'var(--bg-card-sub, rgba(128,128,128,0.05))', color: 'var(--text-color)' }}
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="mcp-form-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="settings-field">
+                <label className="settings-field-label">
                   <span>水平位置微调 (X 轴)</span>
-                  <span style={{ color: 'var(--accent-color, #4f8cff)', fontWeight: 600 }}>{editAvatarXOffset} px</span>
+                  <span className="settings-field-value">{editAvatarXOffset} px</span>
                 </label>
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <div className="settings-slider-row">
                   <input
                     type="range"
                     min="-200"
                     max="200"
                     step="1"
+                    className="settings-range-input"
                     value={editAvatarXOffset}
                     onChange={e => setEditAvatarXOffset(parseInt(e.target.value, 10))}
-                    style={{ flex: 1, accentColor: 'var(--accent-color, #4f8cff)' }}
                   />
                   <input
                     type="number"
                     min="-200"
                     max="200"
                     step="1"
+                    className="settings-number-input"
                     value={editAvatarXOffset}
                     onChange={e => {
                       const val = parseInt(e.target.value, 10)
                       if (!isNaN(val)) setEditAvatarXOffset(val)
                     }}
-                    style={{ width: '65px', padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--border-color, rgba(128,128,128,0.2))', background: 'var(--bg-card-sub, rgba(128,128,128,0.05))', color: 'var(--text-color)' }}
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="mcp-form-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="settings-field">
+                <label className="settings-field-label">
                   <span>垂直位置微调 (Y 轴)</span>
-                  <span style={{ color: 'var(--accent-color, #4f8cff)', fontWeight: 600 }}>{editAvatarYOffset} px</span>
+                  <span className="settings-field-value">{editAvatarYOffset} px</span>
                 </label>
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <div className="settings-slider-row">
                   <input
                     type="range"
                     min="-200"
                     max="200"
                     step="1"
+                    className="settings-range-input"
                     value={editAvatarYOffset}
                     onChange={e => setEditAvatarYOffset(parseInt(e.target.value, 10))}
-                    style={{ flex: 1, accentColor: 'var(--accent-color, #4f8cff)' }}
                   />
                   <input
                     type="number"
                     min="-200"
                     max="200"
                     step="1"
+                    className="settings-number-input"
                     value={editAvatarYOffset}
                     onChange={e => {
                       const val = parseInt(e.target.value, 10)
                       if (!isNaN(val)) setEditAvatarYOffset(val)
                     }}
-                    style={{ width: '65px', padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--border-color, rgba(128,128,128,0.2))', background: 'var(--bg-card-sub, rgba(128,128,128,0.05))', color: 'var(--text-color)' }}
                   />
                 </div>
               </div>
             </div>
-            <div className="mcp-modal-footer">
+
+            <div className="settings-modal-footer">
               <button
                 type="button"
-                className="btn-secondary"
-                onClick={() => { setShowEditAvatarModal(false); setEditingAvatar(null); }}
-                style={{ fontSize: '12.5px', padding: '6px 14px', borderRadius: '6px', cursor: 'pointer' }}
+                className="settings-btn settings-btn-secondary"
+                onClick={() => { setShowEditAvatarModal(false); setEditingAvatar(null) }}
               >
                 取消
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="settings-btn settings-btn-primary"
                 onClick={async () => {
                   if (!editAvatarName.trim()) {
                     showToast('名称不能为空！', 'error')
@@ -739,7 +783,6 @@ export function SettingsPage({ store }: SettingsPageProps): React.JSX.Element {
                     showToast(err.message || '保存失败', 'error')
                   }
                 }}
-                style={{ fontSize: '12.5px', padding: '6px 14px', borderRadius: '6px', cursor: 'pointer' }}
               >
                 保存修改
               </button>

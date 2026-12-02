@@ -96,6 +96,10 @@ import { summarizeTracePerformance } from './session-events/trace-performance'
 import { sanitizeTraceValue, traceFingerprint } from './session-events/trace-payload'
 import { countTokens } from './tools/context/token-counter'
 import { externalAgentManager } from './external-agents'
+import {
+  buildInternalAgentModels,
+  resolveInternalSubagentLlmConfig
+} from './external-agents/internal-models'
 import type { ExternalAgentProtocolEvent } from './external-agents/types'
 import { loadAgentSshPassword, saveAgentSshPassword } from './security/agent-ssh-password'
 import { EventBatcher } from './external-agents/event-batcher'
@@ -3799,105 +3803,142 @@ app.whenReady().then(() => {
     return []
   })
 
-  // 动态获取大模型服务商的模型列表
-  ipcMain.handle('api:get-models', async (_, config: { provider: string; apiKey?: string; baseUrl: string; credentialScope?: 'system' | 'wechat' }) => {
-    const provider = config.provider
-    const baseUrl = (config.baseUrl || '').trim().replace(/\/+$/, '')
-    const scopedApiKey = config.credentialScope === 'wechat'
+let internalProviderModelsCache: { key: string; fetchedAt: number; models: string[] } | null = null
+
+async function fetchProviderModels(
+  config: {
+    provider: string
+    apiKey?: string
+    baseUrl: string
+    credentialScope?: 'system' | 'wechat'
+  },
+  timeoutMs = 10000
+): Promise<string[]> {
+  const provider = config.provider
+  const baseUrl = (config.baseUrl || '').trim().replace(/\/+$/, '')
+  const scopedApiKey =
+    config.credentialScope === 'wechat'
       ? wechatBotManager?.getRuntimeLlmConfig().apiKey
       : systemLlmConfig.apiKey
-    const apiKey = (config.apiKey ?? scopedApiKey ?? '').trim()
+  const apiKey = (config.apiKey ?? scopedApiKey ?? '').trim()
 
-    // 如果是 ollama，优先用原有的 api/tags 获取方式
-    if (provider === 'ollama') {
-      const controller = new AbortController()
-      const timeout = setTimeout(() => controller.abort(), 8000)
-      try {
-        const urlObj = new URL(baseUrl || 'http://localhost:11434/v1')
-        const tagsUrl = `${urlObj.protocol}//${urlObj.host}/api/tags`
-        const response = await net.fetch(tagsUrl, { signal: controller.signal })
-        if (response.ok) {
-          const data: any = await response.json()
-          const list = data.models?.map((m: any) => m.name) || []
-          if (list.length > 0) return list
-        }
-        throw new Error(`HTTP ${response.status}: 获取 Ollama 模型失败`)
-        } catch (e: any) {
-          console.warn('获取 Ollama 模型列表失败，保留当前模型配置:', e?.message || e)
-          throw new Error(
-            '获取 Ollama 模型列表失败，请检查服务地址和网络；这不代表当前模型无法对话。'
-          )
-        } finally {
-          clearTimeout(timeout)
-        }
+  if (provider === 'ollama') {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), Math.min(timeoutMs, 8000))
+    try {
+      const urlObj = new URL(baseUrl || 'http://localhost:11434/v1')
+      const tagsUrl = `${urlObj.protocol}//${urlObj.host}/api/tags`
+      const response = await net.fetch(tagsUrl, { signal: controller.signal })
+      if (response.ok) {
+        const data: any = await response.json()
+        const list = data.models?.map((m: any) => m.name) || []
+        if (list.length > 0) return list
       }
+      throw new Error(`HTTP ${response.status}: 获取 Ollama 模型失败`)
+    } catch (e: any) {
+      console.warn('获取 Ollama 模型列表失败，保留当前模型配置:', e?.message || e)
+      throw new Error(
+        '获取 Ollama 模型列表失败，请检查服务地址和网络；这不代表当前模型无法对话。'
+      )
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
 
-      // 通用 OpenAI 兼容的 models 接口
-      const controller = new AbortController()
-      const timeout = setTimeout(() => controller.abort(), 10000)
-      try {
-        let url = ''
-        const headers: any = {
-          'Content-Type': 'application/json'
-        }
-        if (provider === 'gemini') {
-          const effectiveBaseUrl =
-            baseUrl || 'https://generativelanguage.googleapis.com/v1beta/openai'
-          url = `${effectiveBaseUrl}/models`
-          if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
-        } else if (provider === 'openai') {
-          const effectiveBaseUrl = baseUrl || 'https://api.openai.com/v1'
-          url = `${effectiveBaseUrl}/models`
-          if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
-        } else if (provider === 'deepseek') {
-          const effectiveBaseUrl = baseUrl || 'https://api.deepseek.com/v1'
-          url = `${effectiveBaseUrl}/models`
-          if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
-        } else if (provider === 'ollama') {
-          const effectiveBaseUrl = baseUrl || 'http://localhost:11434/v1'
-          url = `${effectiveBaseUrl}/models`
-        } else {
-          // custom
-          url = `${baseUrl}/models`
-          if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
-        }
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    let url = ''
+    const headers: any = {
+      'Content-Type': 'application/json'
+    }
+    if (provider === 'gemini') {
+      const effectiveBaseUrl =
+        baseUrl || 'https://generativelanguage.googleapis.com/v1beta/openai'
+      url = `${effectiveBaseUrl}/models`
+      if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
+    } else if (provider === 'openai') {
+      const effectiveBaseUrl = baseUrl || 'https://api.openai.com/v1'
+      url = `${effectiveBaseUrl}/models`
+      if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
+    } else if (provider === 'deepseek') {
+      const effectiveBaseUrl = baseUrl || 'https://api.deepseek.com/v1'
+      url = `${effectiveBaseUrl}/models`
+      if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
+    } else {
+      url = `${baseUrl}/models`
+      if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
+    }
 
-        const response = await net.fetch(url, {
-          method: 'GET',
-          headers,
-          signal: controller.signal
-        })
-        if (response.ok) {
-          const data: any = await response.json()
-          if (data && Array.isArray(data.data)) {
-            return data.data.map((m: any) => m.id)
-          }
-          if (Array.isArray(data?.models)) {
-            return [
-              ...new Set(
-                data.models
-                  .map((m: any) =>
-                    typeof m === 'string' ? m : m.id || m.name?.replace(/^models\//, '')
-                  )
-                  .filter((id: unknown) => typeof id === 'string' && id.trim())
+    const response = await net.fetch(url, {
+      method: 'GET',
+      headers,
+      signal: controller.signal
+    })
+    if (response.ok) {
+      const data: any = await response.json()
+      if (data && Array.isArray(data.data)) {
+        return data.data.map((m: any) => m.id)
+      }
+      if (Array.isArray(data?.models)) {
+        return [
+          ...new Set(
+            data.models
+              .map((m: any) =>
+                typeof m === 'string' ? m : m.id || m.name?.replace(/^models\//, '')
               )
-            ]
-          }
-          throw new Error('模型列表接口返回了无法识别的数据，可继续手动填写模型名称。')
-        }
-        throw new Error(
-          `获取模型列表失败 (HTTP ${response.status})：${response.status === 401 || response.status === 403 ? '请检查 API Key 和模型列表访问权限' : '请检查 Base URL 或服务商是否支持 models 接口'}；这不代表当前模型无法对话。`
+              .filter((id: unknown) => typeof id === 'string' && id.trim())
+          )
+        ] as string[]
+      }
+      throw new Error('模型列表接口返回了无法识别的数据，可继续手动填写模型名称。')
+    }
+    throw new Error(
+      `获取模型列表失败 (HTTP ${response.status})：${response.status === 401 || response.status === 403 ? '请检查 API Key 和模型列表访问权限' : '请检查 Base URL 或服务商是否支持 models 接口'}；这不代表当前模型无法对话。`
+    )
+  } catch (e: any) {
+    console.warn('获取通用模型列表失败，保留当前模型配置:', e?.message || e)
+    if (e?.name === 'AbortError')
+      throw new Error('获取模型列表超时，请重试；可继续手动填写模型名称。')
+    throw new Error(e instanceof Error ? e.message : '获取模型列表失败，请检查网络或配置。')
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+async function listInternalAgentModels(configuredModel?: string) {
+  let providerModels: string[] = []
+  const provider = systemLlmConfig.provider
+  const baseUrl = (systemLlmConfig.baseUrl || '').trim()
+  const hasCredential = provider === 'ollama' || Boolean(systemLlmConfig.apiKey?.trim())
+  if (hasCredential && (provider !== 'custom' || baseUrl)) {
+    const cacheKey = `${provider}|${baseUrl}|${systemLlmConfig.activeProfileId || systemLlmConfig.id}`
+    const now = Date.now()
+    if (
+      internalProviderModelsCache &&
+      internalProviderModelsCache.key === cacheKey &&
+      now - internalProviderModelsCache.fetchedAt < 30_000
+    ) {
+      providerModels = internalProviderModelsCache.models
+    } else {
+      try {
+        providerModels = await fetchProviderModels(
+          { provider, apiKey: systemLlmConfig.apiKey, baseUrl, credentialScope: 'system' },
+          4000
         )
-      } catch (e: any) {
-        console.warn('获取通用模型列表失败，保留当前模型配置:', e?.message || e)
-        if (e?.name === 'AbortError')
-          throw new Error('获取模型列表超时，请重试；可继续手动填写模型名称。')
-        throw new Error(e instanceof Error ? e.message : '获取模型列表失败，请检查网络或配置。')
-      } finally {
-        clearTimeout(timeout)
+        internalProviderModelsCache = { key: cacheKey, fetchedAt: now, models: providerModels }
+      } catch {
+        // 服务商不支持或网络超时时，静默回退到已保存的多套模型配置
       }
     }
-  )
+  }
+  return buildInternalAgentModels(systemLlmConfig, { configuredModel, providerModels })
+}
+
+  // 动态获取大模型服务商的模型列表
+  ipcMain.handle('api:get-models', async (_, config: { provider: string; apiKey?: string; baseUrl: string; credentialScope?: 'system' | 'wechat' }) => {
+    return fetchProviderModels(config)
+  })
 
   ipcMain.handle(
     'api:start-local-meeting',
@@ -6081,6 +6122,9 @@ app.whenReady().then(() => {
   // handleLongTaskAutoMemory has been relocated to AgentExecutor
 
   function configureTaskExecutor(): void {
+    externalAgentManager.setInternalModelsResolver((configuredModel) =>
+      listInternalAgentModels(configuredModel)
+    )
     taskRunner.setExecutor(async (request) => {
       if (request.step.control?.kind === 'rpa') {
         if (!agentWindow || agentWindow.isDestroyed())
@@ -6270,12 +6314,20 @@ app.whenReady().then(() => {
       }
       const cancelExecution = (): void => executionController.abort()
       request.signal.addEventListener('abort', cancelExecution, { once: true })
-      await request.reportProgress('等待子 Agent 模型响应')
+      const resolvedLlmConfig = resolveInternalSubagentLlmConfig(
+        systemLlmConfig,
+        request.step.model
+      )
+      await request.reportProgress(
+        resolvedLlmConfig.model
+          ? `等待子 Agent 模型响应（${resolvedLlmConfig.model}）`
+          : '等待子 Agent 模型响应'
+      )
       const stream = backgroundExecutor.run(
         {
-          ...systemLlmConfig,
-          model: request.step.model || systemLlmConfig.model,
-          apiKey: systemLlmConfig.apiKey,
+          ...resolvedLlmConfig,
+          model: resolvedLlmConfig.model,
+          apiKey: resolvedLlmConfig.apiKey,
           sessionId: request.run.sessionId,
           isBackground: true,
           interactionOrigin: String(request.run.parentToolCallId || '').startsWith('orchestration-')
@@ -6316,6 +6368,7 @@ app.whenReady().then(() => {
         }
       }
       let writingReported = false
+      let lastToolDraftProgressKey = ''
       let streamedThinking = ''
       const flushStreamedThinking = async (): Promise<void> => {
         const detail = streamedThinking.trim()
@@ -6338,8 +6391,8 @@ app.whenReady().then(() => {
             modelRequestCount += 1
             const metadata = {
               index: modelRequestCount,
-              provider: systemLlmConfig.provider,
-              model: systemLlmConfig.model,
+              provider: resolvedLlmConfig.provider,
+              model: resolvedLlmConfig.model,
               messageCount: Array.isArray(step.messages) ? step.messages.length : 0,
               toolCount: Array.isArray(step.options?.tools) ? step.options.tools.length : 0,
               startedAt: Date.now()
@@ -6348,7 +6401,7 @@ app.whenReady().then(() => {
             pendingModelRequests.set(step.step, {
               metadata,
               fallbackRequest: {
-                model: step.options?.model || systemLlmConfig.model,
+                model: step.options?.model || resolvedLlmConfig.model,
                 messages: sanitizeTraceValue(step.messages),
                 temperature: step.options?.temperature,
                 stream: true,
@@ -6376,6 +6429,13 @@ app.whenReady().then(() => {
             })
           }
           if (step.type === 'think_delta') streamedThinking += step.detail
+          if (step.type === 'tool_call_delta') {
+            const progressKey = `${step.step}:${step.name || ''}`
+            if (step.name && progressKey !== lastToolDraftProgressKey) {
+              lastToolDraftProgressKey = progressKey
+              await request.reportProgress(`正在生成工具参数：${step.name}`)
+            }
+          }
           if (step.type === 'text') {
             await flushStreamedThinking()
             finalResponse = step.content
@@ -7462,6 +7522,7 @@ app.whenReady().then(() => {
 
   ipcMain.handle('api:sync-llm-config', (_, config) => {
     systemLlmConfig = saveSecureSystemLlmConfig(config)
+    internalProviderModelsCache = null
     return sanitizeSystemLlmConfig(systemLlmConfig)
   })
 

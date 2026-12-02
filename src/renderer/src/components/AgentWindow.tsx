@@ -882,23 +882,7 @@ export function AgentWindow(): React.JSX.Element {
                 </div>
               </Tooltip>
             )}
-            <Tooltip content="订阅频道" placement="right" disabled={!isCollapsed}>
-              <div
-                className={`menu-item ${activeTab === 'control' ? 'active' : ''}`}
-                onClick={() => { setActiveTab('control'); if (!isCollapsed) setMenuCollapsed(true) }}
-              >
-                <div className="menu-item-left">
-                  <OverviewIcon />
-                  <span>订阅频道</span>
-                </div>
-                <ChevronRight
-                  className="menu-item-arrow"
-                  size={14}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              </div>
-            </Tooltip>
+            <div className="sidebar-menu-group-label" aria-hidden="true">智能体与扩展</div>
             <Tooltip content="代理" placement="right" disabled={!isCollapsed}>
               <div
                 className={`menu-item ${activeTab === 'agent' ? 'active' : ''}`}
@@ -933,23 +917,6 @@ export function AgentWindow(): React.JSX.Element {
                 />
               </div>
             </Tooltip>
-            <Tooltip content="Wiki" placement="right" disabled={!isCollapsed}>
-              <div
-                className={`menu-item ${activeTab === 'knowledge' ? 'active' : ''}`}
-                onClick={() => { setActiveTab('knowledge'); if (!isCollapsed) setMenuCollapsed(true) }}
-              >
-                <div className="menu-item-left">
-                  <Library size={18} strokeWidth={2} aria-hidden="true" />
-                  <span>Wiki</span>
-                </div>
-                <ChevronRight
-                  className="menu-item-arrow"
-                  size={14}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              </div>
-            </Tooltip>
             <Tooltip content="工作流" placement="right" disabled={!isCollapsed}>
               <div
                 className={`menu-item ${activeTab === 'workflow' ? 'active' : ''}`}
@@ -967,6 +934,42 @@ export function AgentWindow(): React.JSX.Element {
                 />
               </div>
             </Tooltip>
+            <div className="sidebar-menu-group-label" aria-hidden="true">知识与频道</div>
+            <Tooltip content="Wiki" placement="right" disabled={!isCollapsed}>
+              <div
+                className={`menu-item ${activeTab === 'knowledge' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('knowledge'); if (!isCollapsed) setMenuCollapsed(true) }}
+              >
+                <div className="menu-item-left">
+                  <Library size={18} strokeWidth={2} aria-hidden="true" />
+                  <span>Wiki</span>
+                </div>
+                <ChevronRight
+                  className="menu-item-arrow"
+                  size={14}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </div>
+            </Tooltip>
+            <Tooltip content="订阅频道" placement="right" disabled={!isCollapsed}>
+              <div
+                className={`menu-item ${activeTab === 'control' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('control'); if (!isCollapsed) setMenuCollapsed(true) }}
+              >
+                <div className="menu-item-left">
+                  <OverviewIcon />
+                  <span>订阅频道</span>
+                </div>
+                <ChevronRight
+                  className="menu-item-arrow"
+                  size={14}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </div>
+            </Tooltip>
+            <div className="sidebar-menu-group-label" aria-hidden="true">观测与系统</div>
             <Tooltip content="日志" placement="right" disabled={!isCollapsed}>
               <div
                 className={`menu-item ${activeTab === 'logs' ? 'active' : ''}`}
@@ -1732,10 +1735,10 @@ export function AgentWindow(): React.JSX.Element {
         >
           <span className="toast-icon">
             {toast.type === 'success' && (
-              <CheckCircle2 size={18} strokeWidth={2} aria-hidden="true" />
+              <CheckCircle2 size={13} strokeWidth={2.2} aria-hidden="true" />
             )}
-            {toast.type === 'error' && <CircleX size={18} strokeWidth={2} aria-hidden="true" />}
-            {toast.type === 'info' && <Lightbulb size={18} strokeWidth={2} aria-hidden="true" />}
+            {toast.type === 'error' && <CircleX size={13} strokeWidth={2.2} aria-hidden="true" />}
+            {toast.type === 'info' && <Lightbulb size={13} strokeWidth={2.2} aria-hidden="true" />}
           </span>
           <span className="toast-message">{toast.message}</span>
         </div>

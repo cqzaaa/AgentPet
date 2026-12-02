@@ -1,11 +1,11 @@
 .trajectory-page {
-  --trace-blue: #3b82f6;
-  --trace-blue-soft: #60a5fa;
-  --trace-cyan: #22b8cf;
-  --trace-amber: #e7a43a;
+  --trace-blue: var(--brand-primary);
+  --trace-blue-soft: var(--accent-text);
+  --trace-cyan: var(--status-info);
+  --trace-amber: var(--status-warning);
   --trace-violet: #8b7cf6;
-  --trace-danger: #ef5d68;
-  --trace-grid: color-mix(in srgb, var(--border-color) 76%, transparent);
+  --trace-danger: var(--status-danger);
+  --trace-grid: var(--border-default);
   width: 100%;
   height: 100%;
   min-width: 0;
@@ -13,30 +13,28 @@
   flex-direction: column;
   overflow: hidden;
   color: var(--text-primary);
-  background:
-    linear-gradient(90deg, transparent 23px, color-mix(in srgb, var(--trace-blue) 5%, transparent) 24px, transparent 25px),
-    var(--bg-content);
-  font-family: "Segoe UI Variable", "Microsoft YaHei UI", sans-serif;
+  background: var(--bg-content);
+  font-family: var(--font-sans);
 }
 
 .trajectory-header {
-  min-height: 70px;
+  min-height: 58px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 10px 20px;
+  padding: 8px 20px;
   border-bottom: 1px solid var(--trace-grid);
 }
 
 .trajectory-title-block { min-width: 0; }
-.trajectory-title-block h1 { margin: 0 0 2px; font-size: 21px; line-height: 1.1; font-weight: 720; letter-spacing: -.035em; }
-.trajectory-title-block p { color: var(--text-muted); font-size: 12px; }
+.trajectory-title-block h1 { margin: 0 0 2px; font-size: var(--text-xl); line-height: 1.2; font-weight: 680; letter-spacing: -.025em; }
+.trajectory-title-block p { color: var(--text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 
-.trajectory-metrics { display: flex; align-items: flex-end; gap: 1px; border: 1px solid var(--trace-grid); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--bg-card) 82%, transparent); }
-.trajectory-metrics > div { min-width: 72px; height: 46px; display: flex; flex-direction: column; justify-content: center; padding: 0 11px; border-left: 1px solid var(--trace-grid); }
+.trajectory-metrics { display: flex; align-items: flex-end; gap: 1px; border: 1px solid var(--trace-grid); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-card); }
+.trajectory-metrics > div { min-width: 72px; height: 42px; display: flex; flex-direction: column; justify-content: center; padding: 0 11px; border-left: 1px solid var(--trace-grid); }
 .trajectory-metrics > div:first-child { border-left: 0; }
-.trajectory-metrics strong { color: var(--text-primary); font: 650 14px/1.25 "Cascadia Code", Consolas, monospace; }
+.trajectory-metrics strong { color: var(--text-primary); font: 650 14px/1.25 var(--font-mono); font-variant-numeric: tabular-nums; }
 .trajectory-metrics span { color: var(--text-muted); font-size: 9.5px; letter-spacing: .03em; text-transform: uppercase; }
 .trajectory-metrics .metric-error strong { color: var(--trace-danger); }
 
@@ -69,11 +67,14 @@
 
 .trajectory-toolbar { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 6px 20px; border-bottom: 1px solid var(--trace-grid); }
 .trajectory-filter-tabs { display: flex; align-items: center; gap: 3px; }
-.trajectory-filter-tabs button { height: 30px; padding: 0 11px; border: 1px solid transparent; border-radius: 6px; color: var(--text-muted); background: transparent; font-size: 11.5px; cursor: pointer; }
+.trajectory-filter-tabs button { height: var(--control-h-sm); padding: 0 11px; border: 1px solid transparent; border-radius: var(--radius-xs); color: var(--text-muted); background: transparent; font-size: var(--text-sm); cursor: pointer; }
 .trajectory-filter-tabs button:hover { color: var(--text-primary); background: var(--bg-menu-hover); }
-.trajectory-filter-tabs button.active { color: var(--text-menu-active); border-color: var(--border-menu-active); background: var(--bg-menu-active); font-weight: 650; }
-.trajectory-search { width: min(300px, 32vw); height: 32px; display: flex; align-items: center; gap: 7px; padding: 0 9px; border: 1px solid var(--border-input); border-radius: 7px; background: var(--bg-input); color: var(--text-muted); }
-.trajectory-search:focus-within { border-color: color-mix(in srgb, var(--trace-blue) 55%, var(--border-input)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--trace-blue) 10%, transparent); }
+.trajectory-filter-tabs button.active { color: var(--text-menu-active); border-color: var(--border-menu-active); background: var(--bg-menu-active); font-weight: 600; }
+.trajectory-filter-tabs button:focus-visible,
+.trajectory-search button:focus-visible,
+.trace-row:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }
+.trajectory-search { width: min(300px, 32vw); height: var(--control-h-md); display: flex; align-items: center; gap: 7px; padding: 0 9px; border: 1px solid var(--border-input); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-muted); }
+.trajectory-search:focus-within { border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-soft); }
 .trajectory-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--text-primary); font-size: 11.5px; }
 .trajectory-search button { display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
 

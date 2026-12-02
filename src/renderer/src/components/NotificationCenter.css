@@ -3,16 +3,20 @@
 .notification-center-trigger {
   position: relative;
   background: transparent;
-  border: 1px solid var(--border-color);
-  border-radius: 50%;
-  width: 24px;
-  height: 24px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs, 6px);
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: var(--text-muted);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  color: var(--ink-muted, var(--text-muted));
+  transition:
+    background-color var(--duration-fast, 140ms) var(--ease-standard, ease),
+    color var(--duration-fast, 140ms) var(--ease-standard, ease),
+    border-color var(--duration-fast, 140ms) var(--ease-standard, ease),
+    transform var(--duration-fast, 140ms) var(--ease-standard, ease);
   flex-shrink: 0;
   padding: 0;
   outline: none;
@@ -20,27 +24,31 @@
 
 .notification-center-trigger:hover,
 .notification-center-trigger.active {
-  background: var(--bg-menu-hover);
-  color: var(--text-primary);
-  border-color: var(--border-color-hover, rgba(140, 160, 200, 0.3));
-  transform: translateY(-1px);
+  background: var(--surface-hover, var(--bg-menu-hover));
+  color: var(--ink-primary, var(--text-primary));
+  border-color: var(--border-subtle, transparent);
 }
 
 .notification-center-trigger:active {
-  transform: translateY(0) scale(0.96);
+  transform: scale(0.95);
+}
+
+.notification-center-trigger:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
 }
 
 /* 浅色主题下触发按钮 */
 .agent-window-container.light .notification-center-trigger {
-  border-color: rgba(0, 0, 0, 0.1);
-  color: #64748b;
+  border-color: transparent;
+  color: var(--ink-muted, #647084);
 }
 
 .agent-window-container.light .notification-center-trigger:hover,
 .agent-window-container.light .notification-center-trigger.active {
-  background: rgba(0, 0, 0, 0.05);
-  color: #0f172a;
-  border-color: rgba(0, 0, 0, 0.18);
+  background: var(--surface-hover, rgba(15, 23, 42, 0.045));
+  color: var(--ink-primary, #141923);
+  border-color: var(--border-subtle, rgba(15, 23, 42, 0.08));
 }
 
 /* 徽标微动效与样式 */
@@ -385,20 +393,8 @@
 }
 
 .notification-item.unread {
-  background: rgba(59, 130, 246, 0.05);
-  border-color: rgba(59, 130, 246, 0.18);
-}
-
-.notification-item.unread::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 10px;
-  bottom: 10px;
-  width: 2.5px;
-  border-radius: 2px;
-  background: #3b82f6;
-  box-shadow: 0 0 6px rgba(59, 130, 246, 0.5);
+  background: var(--accent-soft, rgba(59, 99, 246, 0.06));
+  border-color: var(--accent-border, rgba(59, 99, 246, 0.18));
 }
 
 /* 图标容器 */
@@ -454,7 +450,7 @@
 }
 
 .notification-item-title {
-  font-size: 12.5px;
+  font-size: var(--text-sm, 12px);
   font-weight: 600;
   color: var(--text-primary, #ffffff);
   overflow: hidden;
@@ -463,16 +459,16 @@
 }
 
 .notification-item-time {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted, #94a3b8);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .notification-item-desc {
-  font-size: 11.5px;
+  font-size: var(--text-xs, 11px);
   color: var(--text-muted, #94a3b8);
-  line-height: 1.4;
+  line-height: 1.45;
   word-break: break-all;
   display: -webkit-box;
   -webkit-line-clamp: 2;

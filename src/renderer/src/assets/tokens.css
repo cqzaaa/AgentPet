@@ -1,0 +1,192 @@
+/* ==========================================================================
+   AgentPet Design System — Architectural Ribbon Studio
+   Single source of truth for palette, elevation, type scale, radii,
+   control rhythm, focus surfaces, and the Execution Ribbon language.
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans:
+    'Segoe UI Variable Text',
+    'Segoe UI Variable',
+    'Microsoft YaHei UI',
+    'Microsoft YaHei',
+    'Segoe UI',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  --font-mono:
+    'Cascadia Code',
+    'Cascadia Mono',
+    Consolas,
+    'SFMono-Regular',
+    Menlo,
+    Monaco,
+    monospace;
+
+  /* Tight Operate Type Scale (1.15–1.2 ratio) */
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+
+  /* Control Heights (3-tier rhythm) */
+  --control-h-sm: 28px;
+  --control-h-md: 32px;
+  --control-h-lg: 36px;
+  --header-height: 52px;
+
+  /* Radii (4-tier geometry) */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  /* Motion (fast, state-driven) */
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 140ms;
+  --duration-base: 180ms;
+  --duration-slow: 220ms;
+
+  /* Default Light Palette (Warm Architectural Ivory + Cobalt Ribbon Blue) */
+  --brand-primary: #3b63f6;
+  --brand-primary-hover: #2e54e5;
+  --brand-primary-active: #2546c7;
+  --accent-primary: var(--brand-primary);
+  --accent-color: var(--brand-primary);
+  --accent-soft: rgba(59, 99, 246, 0.09);
+  --accent-soft-hover: rgba(59, 99, 246, 0.14);
+  --accent-border: rgba(59, 99, 246, 0.24);
+  --accent-text: #274bdb;
+
+  /* Unified Semantic Status Colors (Light) */
+  --status-success: #16a34a;
+  --status-success-soft: rgba(22, 163, 74, 0.1);
+  --status-success-border: rgba(22, 163, 74, 0.24);
+  --status-warning: #d97706;
+  --status-warning-soft: rgba(217, 119, 6, 0.1);
+  --status-warning-border: rgba(217, 119, 6, 0.26);
+  --status-danger: #dc2626;
+  --status-danger-soft: rgba(220, 38, 38, 0.09);
+  --status-danger-border: rgba(220, 38, 38, 0.24);
+  --status-info: #2563eb;
+  --status-info-soft: rgba(37, 99, 235, 0.09);
+  --status-info-border: rgba(37, 99, 235, 0.22);
+
+  /* Surface Tiers (Light: Rail -> Canvas -> Elevated) */
+  --surface-rail: #f2f4f8;
+  --surface-canvas: #fafbfd;
+  --surface-elevated: #ffffff;
+  --surface-subtle: #f4f6fa;
+  --surface-hover: rgba(15, 23, 42, 0.045);
+  --surface-active: rgba(15, 23, 42, 0.075);
+
+  /* Borders */
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-default: #e2e7f0;
+  --border-strong: #cbd4e1;
+
+  /* Ink */
+  --ink-primary: #141923;
+  --ink-secondary: #3c4657;
+  --ink-muted: #647084;
+
+  /* Elevation (Soft offset shadows, never colored halos) */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 10px 26px -6px rgba(15, 23, 42, 0.1), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 18px 42px -10px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+
+  /* Focus & Selection (Themed Browser Surfaces) */
+  --focus-ring-color: rgba(59, 99, 246, 0.55);
+  --focus-ring-offset-bg: var(--surface-canvas);
+  --selection-bg: rgba(59, 99, 246, 0.18);
+  --selection-text: var(--ink-primary);
+
+  /* Signature Move: Execution Ribbon Tokens */
+  --ribbon-rail: #d8e1f0;
+  --ribbon-rail-active: var(--brand-primary);
+  --ribbon-surface: #ffffff;
+  --ribbon-surface-muted: #f5f7fb;
+  --ribbon-border: #dde4f0;
+  --ribbon-border-active: rgba(59, 99, 246, 0.34);
+}
+
+/* Dark Theme Token Override */
+.agent-window-container.dark,
+.dark {
+  --brand-primary: #5a82f7;
+  --brand-primary-hover: #7094fa;
+  --brand-primary-active: #4771eb;
+  --accent-primary: var(--brand-primary);
+  --accent-color: var(--brand-primary);
+  --accent-soft: rgba(90, 130, 247, 0.14);
+  --accent-soft-hover: rgba(90, 130, 247, 0.22);
+  --accent-border: rgba(90, 130, 247, 0.32);
+  --accent-text: #a5c0ff;
+
+  --status-success: #34d399;
+  --status-success-soft: rgba(52, 211, 153, 0.13);
+  --status-success-border: rgba(52, 211, 153, 0.28);
+  --status-warning: #fbbf24;
+  --status-warning-soft: rgba(251, 191, 36, 0.13);
+  --status-warning-border: rgba(251, 191, 36, 0.28);
+  --status-danger: #f87171;
+  --status-danger-soft: rgba(248, 113, 113, 0.13);
+  --status-danger-border: rgba(248, 113, 113, 0.3);
+  --status-info: #60a5fa;
+  --status-info-soft: rgba(96, 165, 250, 0.13);
+  --status-info-border: rgba(96, 165, 250, 0.28);
+
+  /* Surface Tiers (Dark: Deep Slate Rail -> Canvas -> Elevated) */
+  --surface-rail: #0d1119;
+  --surface-canvas: #121722;
+  --surface-elevated: #181f2e;
+  --surface-subtle: #151b28;
+  --surface-hover: rgba(255, 255, 255, 0.055);
+  --surface-active: rgba(255, 255, 255, 0.09);
+
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --ink-primary: #f2f4f8;
+  --ink-secondary: #cfd6e4;
+  --ink-muted: #8f9bb0;
+
+  --shadow-xs: 0 1px 2px rgba(2, 6, 14, 0.35);
+  --shadow-sm: 0 4px 12px -2px rgba(2, 6, 14, 0.42);
+  --shadow-md: 0 12px 30px -6px rgba(2, 6, 14, 0.56);
+  --shadow-lg: 0 20px 48px -10px rgba(2, 6, 14, 0.68);
+
+  --focus-ring-color: rgba(112, 148, 250, 0.72);
+  --focus-ring-offset-bg: var(--surface-canvas);
+  --selection-bg: rgba(90, 130, 247, 0.32);
+  --selection-text: #ffffff;
+
+  --ribbon-rail: rgba(255, 255, 255, 0.12);
+  --ribbon-rail-active: var(--brand-primary);
+  --ribbon-surface: #171e2c;
+  --ribbon-surface-muted: #131926;
+  --ribbon-border: rgba(255, 255, 255, 0.09);
+  --ribbon-border-active: rgba(90, 130, 247, 0.38);
+}
+
+/* Global Browser Surface Craft */
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-text);
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+  caret-color: var(--accent-primary);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

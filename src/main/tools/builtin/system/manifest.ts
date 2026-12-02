@@ -12,7 +12,7 @@ export const systemManifest: ToolManifest = {
 Never create a plan for a single-file, single-mutation, low-risk task without delegation. For substantial work, call update_task_plan exactly once before starting. Plan step ids and step count are immutable after creation. Copy step ids exactly from the update_task_plan result for every update_task_step call; never rename or expand an id. If update_task_step reports unknown_task_step, retry it with an exact id from validSteps and never call update_task_plan again. Keep one step in_progress at a time, then use update_task_step for status, result, artifact, or blocker updates; never resend the complete plan. The runtime advances the next step and closes a successfully finished plan automatically. Never send an empty plan update. Continue doing the work after every plan or step update.
 </task_plan_policy>
 <skill_policy>
-The available skill catalog contains metadata only. Call request_skill only with exact ids from that catalog and only when the current request needs the full instructions. If a Skill advertises sections, request the sections needed for the known file type or operation together. Skill admission uses available model context, not a fixed skill count. Loaded instructions are retained in system context; reuse them without requesting them again. If space is insufficient, follow the returned recovery advice instead of retrying unchanged. Loading a skill activates only its declared tools; it never bypasses approvals, sandboxing, or higher-priority rules. If ppt-master is preparing, call wait_skill_ready exactly once with the returned id.
+The available skill catalog contains metadata only. Before starting a substantive task (excluding casual chat or simple factual Q&A), check <available_skills>—prioritizing user-enabled domain Skills—and proactively call request_skill whenever a Skill's description matches the request, even if generic coding, file, or terminal tools are already active. Call request_skill only with exact ids from that catalog. If a Skill advertises sections, request the sections needed for the known file type or operation together. Skill admission uses available model context, not a fixed skill count. Loaded instructions are retained in system context; reuse them without requesting them again. If space is insufficient, follow the returned recovery advice instead of retrying unchanged. Loading a skill activates only its declared tools; it never bypasses approvals, sandboxing, or higher-priority rules. If ppt-master is preparing, call wait_skill_ready exactly once with the returned id.
 </skill_policy>`,
   api: [
     {
@@ -101,16 +101,16 @@ The available skill catalog contains metadata only. Call request_skill only with
     },
     {
       name: 'list_agents',
-      description: 'List AgentPet and locally configured Agents with installation status. Use before selecting a non-default Agent, then call list_agent_models before choosing its model.',
+      description: 'List AgentPet built-in sub-agent (agentpet, supports switching between configured models) and locally configured external CLI Agents with installation status. Use before selecting a sub-agent or asking the user to choose one, then call list_agent_models before choosing a model.',
       parameters: { type: 'object', properties: {} }
     },
     {
       name: 'list_agent_models',
-      description: 'List the supported model ids and any reported reasoning effort options for an Agent. Call list_agents first. If one model is returned, select it explicitly; if multiple are returned and the user did not specify one, ask with request_user_clarification and set agentId on the question. Pass the selected model id and any chosen reasoningEffort to delegate_tasks. Never guess, omit, or pass "default" for a non-default Agent.',
+      description: 'List the supported model ids and any reported reasoning effort options for an Agent, including "agentpet" (AgentPet built-in multi-model sub-agent) and external CLI Agents. Call list_agents first. If one model is returned, select it explicitly; if multiple are returned and the user did not specify one, ask with request_user_clarification and set agentId on the question. Pass the selected model id and any chosen reasoningEffort to delegate_tasks. Never guess, omit, or pass "default" for a non-default Agent.',
       parameters: {
         type: 'object',
         properties: {
-          agentId: { type: 'string', description: 'Exact Agent id returned by list_agents' }
+          agentId: { type: 'string', description: 'Exact Agent id returned by list_agents (including "agentpet")' }
         },
         required: ['agentId']
       }
@@ -135,9 +135,9 @@ The available skill catalog contains metadata only. Call request_skill only with
                 role: { type: 'string', enum: ['general', 'researcher', 'coder', 'reviewer'] },
                 agentId: {
                   type: 'string',
-                  description: 'Execution Agent id: agentpet (default), claude-code, codex, antigravity, or a custom ACP Agent id'
+                  description: 'Execution Agent id: agentpet (built-in multi-model sub-agent, default), claude-code, codex, antigravity, or a custom ACP Agent id'
                 },
-                model: { type: 'string', description: 'Exact model id returned by list_agent_models; required for every non-default Agent and must never be "default"' },
+                model: { type: 'string', description: 'Exact model id returned by list_agent_models; required for every non-default Agent and optional for agentpet to run a specific configured model instead of the current chat model (must never be "default")' },
                 reasoningEffort: { type: 'string', description: 'Optional exact effort value selected by the user or explicitly requested and supported by this model' },
                 dependencies: { type: 'array', items: { type: 'string' } },
                 acceptanceCriteria: { type: 'string' }

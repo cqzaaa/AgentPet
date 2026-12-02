@@ -34,6 +34,13 @@ export class ExternalAgentManager {
   private readonly localCliClient = new LocalCliAgentClient()
   private readonly probes = new Map<string, ExternalAgentProbeResult>()
   private readonly loginWindows = new Set<string>()
+  private internalModelsResolver?: (configuredModel?: string) => Promise<ExternalAgentModel[]>
+
+  public setInternalModelsResolver(
+    resolver: (configuredModel?: string) => Promise<ExternalAgentModel[]>
+  ): void {
+    this.internalModelsResolver = resolver
+  }
 
   public async getModelStatus(agentId: string, cwd?: string, configuredModel?: string) {
     try {
@@ -259,8 +266,12 @@ export class ExternalAgentManager {
     const definition = await this.find(agentId)
     const normalizedCwd = this.normalizeCwd(cwd)
     if (definition.protocol === 'internal') {
-      if (!configuredModel?.trim()) throw new Error('当前对话没有可记录的明确模型 ID')
-      return [{ id: configuredModel, name: configuredModel, source: 'configured' }]
+      if (this.internalModelsResolver) {
+        const internalModels = await this.internalModelsResolver(configuredModel)
+        if (internalModels.length > 0) return internalModels
+      }
+      if (!configuredModel?.trim()) throw new Error('AgentPet 尚未配置可用模型，请先在设置中配置模型')
+      return [{ id: configuredModel.trim(), name: configuredModel.trim(), source: 'configured' }]
     }
     if (definition.protocol === 'codex-app-server') {
       const bridge = new CodexAcpBridge(definition, normalizedCwd, configuredModel)

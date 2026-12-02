@@ -48,7 +48,7 @@ export function PermissionApprovalCard({ request, onRespond }: Props): React.JSX
     >
       <header className="consent-heading">
         <span className="consent-shield" aria-hidden="true">
-          <ShieldAlert size={19} strokeWidth={1.8} />
+          <ShieldAlert size={15} strokeWidth={1.9} />
         </span>
         <div className="consent-heading-copy">
           <h2 id="consent-card-title">{isScheduledTask ? '授权定时任务' : title}</h2>
@@ -70,7 +70,7 @@ export function PermissionApprovalCard({ request, onRespond }: Props): React.JSX
           <code>{command}</code>
           <ChevronDown
             className={detailsExpanded ? 'is-expanded' : ''}
-            size={18}
+            size={15}
             strokeWidth={2}
             aria-hidden="true"
           />
@@ -88,67 +88,80 @@ export function PermissionApprovalCard({ request, onRespond }: Props): React.JSX
         )}
       </div>
 
-      <p className="consent-risk-note">
-        <TriangleAlert size={15} strokeWidth={1.9} aria-hidden="true" />
-        <span>
-          {isScheduledTask
-            ? '授权仅绑定当前执行内容和频率；任务被修改后必须重新确认。'
-            : isDangerous
-            ? '请核对目标和影响范围。高风险操作每次执行都需要单独确认。'
-            : '本次授权只适用于上方操作，后续变更仍会再次询问。'}
-        </span>
-      </p>
-
       {rejectFormOpen ? (
-        <form className="consent-reject-form" noValidate onSubmit={submitRejection}>
-          <label htmlFor="consent-reject-reason">告诉 Agent 应该如何调整</label>
-          <textarea
-            id="consent-reject-reason"
-            className="resize-none"
-            autoFocus
-            value={rejectReason}
-            onChange={(event) => setRejectReason(event.target.value)}
-            placeholder="例如：不要删除原文件，请先复制一份备份。"
-            rows={2}
-          />
-          <div>
-            <button type="button" onClick={() => setRejectFormOpen(false)}>
-              取消
-            </button>
-            <button type="submit" disabled={!rejectReason.trim()}>
-              拒绝并提交说明
-            </button>
-          </div>
-        </form>
+        <>
+          <p className="consent-risk-note">
+            <TriangleAlert size={14} strokeWidth={1.9} aria-hidden="true" />
+            <span>
+              {isScheduledTask
+                ? '授权仅绑定当前执行内容和频率；任务被修改后必须重新确认。'
+                : isDangerous
+                ? '请核对目标和影响范围。高风险操作每次执行都需要单独确认。'
+                : '本次授权只适用于上方操作，后续变更仍会再次询问。'}
+            </span>
+          </p>
+          <form className="consent-reject-form" noValidate onSubmit={submitRejection}>
+            <label htmlFor="consent-reject-reason">告诉 Agent 应该如何调整</label>
+            <textarea
+              id="consent-reject-reason"
+              className="resize-none"
+              autoFocus
+              value={rejectReason}
+              onChange={(event) => setRejectReason(event.target.value)}
+              placeholder="例如：不要删除原文件，请先复制一份备份。"
+              rows={2}
+            />
+            <div>
+              <button type="button" onClick={() => setRejectFormOpen(false)}>
+                取消
+              </button>
+              <button type="submit" disabled={!rejectReason.trim()}>
+                拒绝并提交说明
+              </button>
+            </div>
+          </form>
+        </>
       ) : (
-        <footer className="consent-actions">
-          <button
-            type="button"
-            className="consent-button secondary"
-            onClick={() => onRespond(false)}
-          >
-            拒绝
-          </button>
-          <button
-            type="button"
-            className="consent-button secondary"
-            onClick={() => setRejectFormOpen(true)}
-          >
-            <MessageSquareText size={16} strokeWidth={1.9} aria-hidden="true" />
-            拒绝并说明
-          </button>
-          {request.allowTurnScope !== false && (
+        <footer className="consent-footer">
+          <p className="consent-risk-note">
+            <TriangleAlert size={14} strokeWidth={1.9} aria-hidden="true" />
+            <span>
+              {isScheduledTask
+                ? '授权仅绑定当前执行内容和频率；任务被修改后必须重新确认。'
+                : isDangerous
+                ? '请核对目标和影响范围。高风险操作每次执行都需要单独确认。'
+                : '本次授权只适用于上方操作，后续变更仍会再次询问。'}
+            </span>
+          </p>
+          <div className="consent-actions">
             <button
               type="button"
               className="consent-button secondary"
-              onClick={() => onRespond(true, 'turn')}
+              onClick={() => onRespond(false)}
             >
-              本次对话帮我审批
+              拒绝
             </button>
-          )}
-          <button type="button" className="consent-button primary" onClick={() => onRespond(true)}>
-            {isScheduledTask ? '确认并授权' : '本次允许'}
-          </button>
+            <button
+              type="button"
+              className="consent-button secondary"
+              onClick={() => setRejectFormOpen(true)}
+            >
+              <MessageSquareText size={14} strokeWidth={1.9} aria-hidden="true" />
+              拒绝并说明
+            </button>
+            {request.allowTurnScope !== false && (
+              <button
+                type="button"
+                className="consent-button secondary"
+                onClick={() => onRespond(true, 'turn')}
+              >
+                本次对话帮我审批
+              </button>
+            )}
+            <button type="button" className="consent-button primary" onClick={() => onRespond(true)}>
+              {isScheduledTask ? '确认并授权' : '本次允许'}
+            </button>
+          </div>
         </footer>
       )}
     </section>

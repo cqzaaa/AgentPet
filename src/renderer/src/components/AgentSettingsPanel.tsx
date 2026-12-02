@@ -33,12 +33,12 @@ const STATUS_LABELS: Record<AgentStatus, string> = {
   error: '连接失败'
 }
 
-function statusColor(status: AgentStatus): string {
-  if (status === 'ready') return '#16a34a'
-  if (status === 'interactive') return '#2563eb'
-  if (status === 'missing' || status === 'error') return '#dc2626'
-  if (status === 'auth_required') return '#d97706'
-  return '#64748b'
+function statusBadgeTone(status: AgentStatus): string {
+  if (status === 'ready') return 'is-success'
+  if (status === 'interactive') return 'is-info'
+  if (status === 'missing' || status === 'error') return 'is-danger'
+  if (status === 'auth_required') return 'is-warning'
+  return 'is-neutral'
 }
 
 export function AgentSettingsPanel({ showToast }: { showToast: (message: string, type: any) => void }): React.JSX.Element {
@@ -125,110 +125,144 @@ export function AgentSettingsPanel({ showToast }: { showToast: (message: string,
   }
 
   return (
-    <div className="settings-sub-panel" style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: 20, flexWrap: 'wrap' }}>
-        <div>
-          <div className="settings-section-title" style={{ marginBottom: 6 }}>Agents</div>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary, #64748b)', lineHeight: 1.6 }}>
-            AgentPet 是默认 Agent。Claude Code、Codex、Antigravity CLI 和 OpenClaw 会使用用户本机安装。
+    <div className="settings-scroll-pane">
+      <div className="settings-module-shell">
+        <div className="settings-module-header">
+          <div className="settings-module-heading">
+            <h2 className="settings-module-title">Agents</h2>
+            <p className="settings-module-desc">
+              AgentPet 是默认内置 Agent；Claude Code、Codex、Antigravity CLI 与 OpenClaw 将直接调用本机已安装的命令行程序。
+            </p>
+          </div>
+          <div className="settings-header-actions">
+            <button className="settings-btn settings-btn-primary" type="button" onClick={() => setShowAdd(true)}>
+              <Plus size={13} strokeWidth={2.2} aria-hidden="true" />
+              <span>添加 Agent</span>
+            </button>
           </div>
         </div>
-        <button className="btn-primary" type="button" onClick={() => setShowAdd(true)} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Plus size={15} />
-          添加 Agent
-        </button>
-      </div>
 
-      {showAdd && (
-        <div className="mcp-modal-overlay" onClick={handleCloseModal}>
-          <div className="mcp-modal-card" style={{ maxWidth: 500 }} onClick={e => e.stopPropagation()}>
-            <div className="mcp-modal-header">
-              <div className="mcp-modal-title">
-                <Plus size={17} strokeWidth={2} />
-                <span>添加自定义 ACP Agent</span>
-              </div>
-              <button className="mcp-modal-close-btn" type="button" onClick={handleCloseModal} title="关闭">
-                <X size={18} strokeWidth={2} />
-              </button>
-            </div>
-            <div className="mcp-modal-body">
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label" style={{ marginBottom: 6 }}>名称</label>
-                <input
-                  className="form-input"
-                  value={name}
-                  onChange={event => setName(event.target.value)}
-                  placeholder="例如：My Coding Agent"
-                  autoFocus
-                />
-              </div>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label" style={{ marginBottom: 6 }}>可执行文件</label>
-                <input
-                  className="form-input"
-                  value={executable}
-                  onChange={event => setExecutable(event.target.value)}
-                  placeholder="例如：my-agent-acp 或 D:\tools\agent.exe"
-                />
-              </div>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label" style={{ marginBottom: 6 }}>参数（每行一个参数）</label>
-                <textarea
-                  className="form-input resize-none"
-                  rows={4}
-                  value={argsText}
-                  onChange={event => setArgsText(event.target.value)}
-                  placeholder={'--acp\n--profile\ndefault'}
-                  style={{ fontFamily: "var(--font-mono, 'Cascadia Code', Consolas, monospace)", fontSize: 13 }}
-                />
-              </div>
-            </div>
-            <div className="mcp-modal-footer">
-              <button className="btn-secondary" type="button" onClick={handleCloseModal}>
-                取消
-              </button>
-              <button className="btn-primary" type="button" onClick={() => void addAgent()}>
-                保存 Agent
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {loading ? (
-        <div style={{ padding: 32, display: 'flex', justifyContent: 'center' }}><LoaderCircle className="spin" size={22} /></div>
-      ) : (
-        <div style={{ display: 'grid', gap: 12 }}>
-          {agents.map(agent => {
-            const status: AgentStatus = agent.probe?.status || 'unchecked'
-            const testing = testingId === agent.id
-            return (
-              <div key={agent.id} style={{ border: '1px solid var(--border-color, #dbe2ea)', borderRadius: 12, padding: '15px 16px', background: 'var(--bg-card, #fff)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                  <div className="agent-brand-icon"><AgentBrandIcon agentId={agent.id} /></div>
-                  <div style={{ minWidth: '200px', flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
-                      <span style={{ fontWeight: 700 }}>{agent.name}</span>
-                      {agent.id === 'agentpet' && <span style={{ fontSize: 11, padding: '2px 7px', borderRadius: 10, color: '#4f46e5', background: 'rgba(99,102,241,.12)' }}>默认</span>}
-                      <span style={{ fontSize: 11, padding: '2px 7px', borderRadius: 10, color: statusColor(status), background: `${statusColor(status)}18` }}>{STATUS_LABELS[status]}</span>
-                    </div>
-                    <div style={{ marginTop: 4, fontSize: 12.5, color: 'var(--text-secondary, #64748b)' }}>{agent.description}</div>
-                    {agent.protocol !== 'internal' && <div style={{ marginTop: 5, fontSize: 11.5, color: 'var(--text-secondary, #64748b)', wordBreak: 'break-all' }}>{agent.executable} {agent.args.join(' ')}</div>}
-                  </div>
-                  {status === 'ready' && <CheckCircle2 size={19} color="#16a34a" />}
-                  {agent.protocol !== 'internal' && (
-                    <button className="btn-secondary" type="button" disabled={testing} onClick={() => void testAgent(agent)} style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
-                      <RefreshCw size={14} className={testing ? 'spin' : ''} />{testing ? '检测中' : '测试连接'}
-                    </button>
-                  )}
-                  {agent.source === 'custom' && <button className="btn-secondary" type="button" title="删除" onClick={() => void removeAgent(agent)}><Trash2 size={14} /></button>}
+        {showAdd && (
+          <div className="mcp-modal-overlay" onClick={handleCloseModal}>
+            <div className="mcp-modal-card settings-modal-card" onClick={e => e.stopPropagation()}>
+              <div className="mcp-modal-header">
+                <div className="mcp-modal-title">
+                  <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <span>添加自定义 ACP Agent</span>
                 </div>
-                {agent.probe?.error && <div style={{ marginTop: 11, padding: '8px 10px', borderRadius: 8, fontSize: 12, color: '#b91c1c', background: 'rgba(220,38,38,.07)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{agent.probe.error}</div>}
+                <button className="mcp-modal-close-btn" type="button" onClick={handleCloseModal} title="关闭">
+                  <X size={16} strokeWidth={2} aria-hidden="true" />
+                </button>
               </div>
-            )
-          })}
-        </div>
-      )}
+              <div className="settings-modal-body">
+                <div className="settings-field">
+                  <label className="settings-field-label">名称</label>
+                  <input
+                    className="settings-input"
+                    value={name}
+                    onChange={event => setName(event.target.value)}
+                    placeholder="例如：My Coding Agent"
+                    autoFocus
+                  />
+                </div>
+                <div className="settings-field">
+                  <label className="settings-field-label">可执行文件</label>
+                  <input
+                    className="settings-input"
+                    value={executable}
+                    onChange={event => setExecutable(event.target.value)}
+                    placeholder="例如：my-agent-acp 或 D:\tools\agent.exe"
+                  />
+                </div>
+                <div className="settings-field">
+                  <label className="settings-field-label">参数（每行一个参数）</label>
+                  <textarea
+                    className="settings-textarea is-mono"
+                    rows={4}
+                    value={argsText}
+                    onChange={event => setArgsText(event.target.value)}
+                    placeholder={'--acp\n--profile\ndefault'}
+                  />
+                </div>
+              </div>
+              <div className="settings-modal-footer">
+                <button className="settings-btn settings-btn-secondary" type="button" onClick={handleCloseModal}>
+                  取消
+                </button>
+                <button className="settings-btn settings-btn-primary" type="button" onClick={() => void addAgent()}>
+                  保存 Agent
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="settings-loading-box">
+            <LoaderCircle className="spin" size={16} aria-hidden="true" />
+            <span>正在加载 Agent 列表…</span>
+          </div>
+        ) : (
+          <div className="settings-agent-list" role="list">
+            {agents.map(agent => {
+              const status: AgentStatus = agent.probe?.status || 'unchecked'
+              const testing = testingId === agent.id
+              return (
+                <div key={agent.id} className="settings-agent-item" role="listitem">
+                  <div className="settings-agent-row">
+                    <div className="agent-brand-icon"><AgentBrandIcon agentId={agent.id} /></div>
+                    <div className="settings-agent-main">
+                      <div className="settings-agent-title-line">
+                        <span className="settings-agent-name">{agent.name}</span>
+                        {agent.id === 'agentpet' && <span className="settings-badge is-accent">默认</span>}
+                        <span className={`settings-badge ${statusBadgeTone(status)}`}>
+                          {status === 'ready' && <CheckCircle2 size={11} strokeWidth={2.2} aria-hidden="true" />}
+                          <span>{STATUS_LABELS[status]}</span>
+                        </span>
+                      </div>
+                      <div className="settings-agent-desc">{agent.description}</div>
+                      {agent.protocol !== 'internal' && (
+                        <div>
+                          <code className="settings-agent-cmd">
+                            {agent.executable}{agent.args.length > 0 ? ` ${agent.args.join(' ')}` : ''}
+                          </code>
+                        </div>
+                      )}
+                    </div>
+                    <div className="settings-agent-actions">
+                      {agent.protocol !== 'internal' && (
+                        <button
+                          className="settings-btn settings-btn-secondary settings-btn-sm"
+                          type="button"
+                          disabled={testing}
+                          onClick={() => void testAgent(agent)}
+                        >
+                          <RefreshCw size={12} className={testing ? 'spin' : ''} aria-hidden="true" />
+                          <span>{testing ? '检测中' : '测试连接'}</span>
+                        </button>
+                      )}
+                      {agent.source === 'custom' && (
+                        <button
+                          className="settings-btn settings-btn-danger-ghost settings-btn-icon"
+                          type="button"
+                          title="删除 Agent"
+                          aria-label={`删除 ${agent.name}`}
+                          onClick={() => void removeAgent(agent)}
+                        >
+                          <Trash2 size={13} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {agent.probe?.error && (
+                    <div className="settings-agent-error">{agent.probe.error}</div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

@@ -1,12 +1,12 @@
 import { randomUUID } from 'crypto'
-import { TaskStore } from './task-store'
+import { taskStore, type TaskStore } from './task-store'
 import { taskRunner, type TaskRunner } from './task-runner'
 import { SUBAGENT_ROLES, type DelegateTaskInput, type SubagentRole, type SubagentTask } from './types'
 
 export class SubagentRunner {
   public constructor(
     private readonly runner: TaskRunner = taskRunner,
-    private readonly store = new TaskStore()
+    private readonly store: TaskStore = taskStore
   ) {}
 
   public async delegate(

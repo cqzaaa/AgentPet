@@ -4,7 +4,7 @@ export const BUILTIN_EXTERNAL_AGENTS: ExternalAgentDefinition[] = [
   {
     id: 'agentpet',
     name: 'AgentPet',
-    description: 'AgentPet 内置默认 Agent',
+    description: 'AgentPet 内置子代理（可直接使用本应用已配置的其他模型独立执行，无需外部 CLI）',
     source: 'builtin',
     protocol: 'internal',
     executable: '',

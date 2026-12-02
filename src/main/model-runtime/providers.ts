@@ -302,6 +302,7 @@ export class OpenAICompatibleProvider implements ModelProvider {
   ): AsyncGenerator<
     | { type: 'delta'; content: string; rawPayload?: unknown }
     | { type: 'reasoning_delta'; content: string; rawPayload?: unknown }
+    | { type: 'tool_call_delta'; name?: string; argumentsDelta?: string; rawPayload?: unknown }
     | { type: 'raw_request'; request: ModelRawRequest }
     | { type: 'raw_response'; response: ModelRawResponse }
     | { type: 'message'; message: ChatMessage },
@@ -392,7 +393,12 @@ export class OpenAICompatibleProvider implements ModelProvider {
     let streamFailure: { message: string; code: string } | null = null
 
     const taggedThinking = new TaggedThinkingStream()
-    const consume = (payload: string): { content: string; reasoning: string; rawPayload: unknown } | null => {
+    const consume = (payload: string): {
+      content: string
+      reasoning: string
+      toolCall?: { name?: string; argumentsDelta?: string }
+      rawPayload: unknown
+    } | null => {
       if (!payload) return null
       if (payload === '[DONE]') {
         sawDone = true
@@ -429,10 +435,29 @@ export class OpenAICompatibleProvider implements ModelProvider {
         reasoning += delta.reasoning_content
         reasoningDelta += delta.reasoning_content
       }
+      let sawToolCallDelta = false
+      let toolCallName: string | undefined
+      let toolCallArgumentsDelta = ''
       for (const partial of delta.tool_calls || []) {
         mergeStreamingToolCall(toolCalls, partial)
+        sawToolCallDelta = true
+        const targetIndex = typeof partial?.index === 'number' && partial.index >= 0
+          ? partial.index
+          : Math.max(0, toolCalls.length - 1)
+        const resolvedName = toolCalls[targetIndex]?.function?.name || partial?.function?.name
+        if (typeof resolvedName === 'string' && resolvedName) toolCallName = resolvedName
+        if (typeof partial?.function?.arguments === 'string' && partial.function.arguments) {
+          toolCallArgumentsDelta += partial.function.arguments
+        }
       }
-      return { content: contentDelta, reasoning: reasoningDelta, rawPayload: data }
+      return {
+        content: contentDelta,
+        reasoning: reasoningDelta,
+        ...(sawToolCallDelta
+          ? { toolCall: { name: toolCallName, argumentsDelta: toolCallArgumentsDelta || undefined } }
+          : {}),
+        rawPayload: data
+      }
     }
 
     try {
@@ -446,6 +471,14 @@ export class OpenAICompatibleProvider implements ModelProvider {
           const delta = consume(payload)
           if (delta?.reasoning) yield { type: 'reasoning_delta', content: delta.reasoning, rawPayload: delta.rawPayload }
           if (delta?.content) yield { type: 'delta', content: delta.content, rawPayload: delta.rawPayload }
+          if (delta?.toolCall) {
+            yield {
+              type: 'tool_call_delta',
+              name: delta.toolCall.name,
+              argumentsDelta: delta.toolCall.argumentsDelta,
+              rawPayload: delta.rawPayload
+            }
+          }
           if (streamFailure) break streamBody
         }
       }
@@ -463,6 +496,14 @@ export class OpenAICompatibleProvider implements ModelProvider {
       const delta = consume(trailing)
       if (delta?.reasoning) yield { type: 'reasoning_delta', content: delta.reasoning, rawPayload: delta.rawPayload }
       if (delta?.content) yield { type: 'delta', content: delta.content, rawPayload: delta.rawPayload }
+      if (delta?.toolCall) {
+        yield {
+          type: 'tool_call_delta',
+          name: delta.toolCall.name,
+          argumentsDelta: delta.toolCall.argumentsDelta,
+          rawPayload: delta.rawPayload
+        }
+      }
     }
     const taggedTail = taggedThinking.finish()
     if (taggedTail.reasoning) {

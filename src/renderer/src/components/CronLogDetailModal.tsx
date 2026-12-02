@@ -67,13 +67,13 @@ export function CronLogDetailModal({ currentAvatarName, handlePreviewFile }: Cro
       <div
         className="cron-modal-content"
         style={{
-          width: '650px',
-          height: '80%',
-          maxHeight: '650px',
+          width: 'min(540px, calc(100vw - 32px))',
+          height: '74%',
+          maxHeight: '540px',
           background: 'var(--bg-card)',
           border: '1px solid var(--border-card)',
           borderRadius: '12px',
-          padding: '24px',
+          padding: '16px 18px',
           display: 'flex',
           flexDirection: 'column',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
@@ -133,11 +133,11 @@ export function CronLogDetailModal({ currentAvatarName, handlePreviewFile }: Cro
           style={{
             flex: 1,
             overflowY: 'auto',
-            marginBottom: '20px',
+            marginBottom: '12px',
             paddingRight: '4px',
             background: 'var(--bg-content)',
             borderRadius: '8px',
-            padding: '16px'
+            padding: '12px'
           }}
         >
           {selectedCronLogDetails.messages &&
@@ -163,18 +163,19 @@ export function CronLogDetailModal({ currentAvatarName, handlePreviewFile }: Cro
             display: 'flex',
             justifyContent: 'flex-end',
             borderTop: '1px solid var(--border-card)',
-            paddingTop: '16px'
+            paddingTop: '12px'
           }}
         >
           <button
             type="button"
             className="btn-primary"
             style={{
-              padding: '6px 20px',
-              borderRadius: '6px',
-              fontSize: '12.5px',
+              height: '30px',
+              padding: '0 16px',
+              borderRadius: '8px',
+              fontSize: '12px',
               cursor: 'pointer',
-              fontWeight: 500
+              fontWeight: 600
             }}
             onClick={() => setSelectedCronLogDetails(null)}
           >

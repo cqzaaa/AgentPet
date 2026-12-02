@@ -326,7 +326,7 @@ export function useChatSend({
       const { memoryContext, relevantExperiences, recallDebug } = memory
       const knowledgeContext = formatKnowledgeEvidence(state.selectedKnowledgeBaseName, knowledgeEvidence as any[])
       const skillsContext = String(skillCatalogResult.catalog || '').trim()
-        ? `以下是所有已启用本地 Skill 的业务能力目录。目录不是完整规范；请根据业务简介自行选择，只有确实需要时才调用 request_skill 读取完整内容，每轮最多加载 3 个：\n\n${skillCatalogResult.catalog}`
+        ? `以下是所有已启用本地 Skill 的业务能力目录（目录仅为元信息，不含完整规范）。开始执行具体任务前，请先对照目录（尤其是用户已启用的专业 Skill）：只要当前请求与某 Skill 的适用场景匹配，请优先调用 request_skill 读取完整规范并严格遵循，无需等待用户显式点名 Skill，也不要因已有基础读写工具而跳过（普通闲聊或简单常识问答无需加载；每轮最多加载 3 个）：\n\n${skillCatalogResult.catalog}`
         : '当前没有已启用的 Skill。请直接回答，不要猜测 Skill id 或调用 request_skill。'
       const avatar = getAvatar(state)
       const stylePrompt = avatar.style === 'cute'
@@ -372,7 +372,7 @@ ${knowledgeContext}
 ${skillsContext}
 
 <tool_use_rules>
-- 工具加载：编程、源码调查、仓库修改和工程验证必须先加载 agentpet-coding；通用终端或 Python 任务加载 terminal。终端和 Python 不是默认基础能力，禁止用它们替代未加载的技能或绕过文件访问、审批限制。文件、浏览器、桌面、Office、RPA、系统、定时任务与记忆能力从 <available_skills> 选择精确 Skill，并调用 request_skill 加载；已预加载或本会话已加载的 Skill 直接复用，不重复请求。Skill 声明 sections 时只请求当前工作流需要的 section。外部 MCP 工具继续按 MCP 服务授权状态渐进式提供。
+- 工具加载：编程、源码调查、仓库修改和工程验证必须先加载 agentpet-coding；通用终端或 Python 任务加载 terminal。终端和 Python 不是默认基础能力，禁止用它们替代未加载的技能或绕过文件访问、审批限制。文件、浏览器、桌面、Office、RPA、系统、定时任务与记忆能力从 <available_skills> 选择精确 Skill，并调用 request_skill 加载；若任务命中用户已启用的专业领域 Skill（如 UI/前端设计、品牌视觉、专业分析等），即使基础编程或文件工具已激活，也必须优先调用 request_skill 加载对应 Skill 规范再动手；已预加载或本会话已加载的 Skill 直接复用，不重复请求。Skill 声明 sections 时只请求当前工作流需要的 section。外部 MCP 工具继续按 MCP 服务授权状态渐进式提供。
 - ⚠️ 调用原则：普通的打招呼（例如 hi、你好）、日常闲聊、常识问答等，请直接以文字回复，【严禁】无意义地调用系统工具。
 - 🚫 调用约束：你只能使用已提供给你的工具，绝对不允许编造任何不存在的工具名称。
 - 通用命令：如果遇到未提供专用工具的需求（例如获取当前时间），先加载 terminal；若已有 Skill 激活终端则直接复用。本机 Windows 请指定 shell='powershell'，例如 \`Get-Date -Format 'yyyy-MM-dd HH:mm:ss K'\`。${mcpContext}

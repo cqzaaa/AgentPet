@@ -19,6 +19,7 @@ function parseJson<T>(value: string | null | undefined, fallback: T): T {
 
 export class TaskStore {
   private database: Database | null = null
+  private databasePromise: Promise<Database> | null = null
   private filename = ''
   private readonly transactions = new TransactionQueue()
 
@@ -151,7 +152,23 @@ export class TaskStore {
 
   public async appendEvent(runId: string, stepId: string | undefined, type: string, payload: Record<string, unknown>): Promise<void> {
     const database = await this.getDatabase()
-    await this.insertEvent(database, runId, stepId, type, payload, Date.now())
+    await this.withTransaction(database, async () => {
+      await this.insertEvent(database, runId, stepId, type, payload, Date.now())
+    })
+  }
+
+  public async appendEvents(
+    runId: string,
+    events: Array<{ stepId?: string; type: string; payload?: Record<string, unknown> }>
+  ): Promise<void> {
+    if (!events.length) return
+    const database = await this.getDatabase()
+    await this.withTransaction(database, async () => {
+      const now = Date.now()
+      for (const event of events) {
+        await this.insertEvent(database, runId, event.stepId, event.type, event.payload || {}, now)
+      }
+    })
   }
 
   /** Remove from the workspace while retaining its saved snapshot and audit history. */
@@ -213,7 +230,16 @@ export class TaskStore {
         resultSummary: update.resultSummary,
         artifactPaths
       }, now)
-      await this.saveCheckpoint(database, taskRunId, { activeStepId: taskStepId, stepStatus: status }, now)
+      // Transient progress updates on an already-running step do not change resumable state;
+      // skip rewriting the full task snapshot to avoid write amplification under parallel subagents.
+      const isTransientProgressOnly =
+        existing.status === 'running' &&
+        status === 'running' &&
+        !update.incrementRetry &&
+        !(update.artifactPaths && update.artifactPaths.length > 0)
+      if (!isTransientProgressOnly) {
+        await this.saveCheckpoint(database, taskRunId, { activeStepId: taskStepId, stepStatus: status }, now)
+      }
     })
     return this.mapStep({ ...existing, status, detail: update.detail ?? existing.detail, result_summary: update.resultSummary ?? existing.result_summary, artifact_paths_json: toJson(artifactPaths), retry_count: Number(existing.retry_count || 0) + (update.incrementRetry ? 1 : 0), started_at: startedAt, completed_at: completedAt })
   }
@@ -357,11 +383,15 @@ export class TaskStore {
   private async getDatabase(): Promise<Database> {
     const filename = join(getActiveStorageDir(), 'chat', 'chat.db')
     if (this.database && this.filename === filename) return this.database
-    if (this.database) await this.database.close()
+    if (this.databasePromise && this.filename === filename) return this.databasePromise
+    const previous = this.database
+    this.database = null
     this.filename = filename
-    this.database = await open({ filename, driver: sqlite3.Database })
-    await this.database.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;')
-    await this.database.exec(`
+    const opening = (async () => {
+      if (previous) await previous.close()
+      const db = await open({ filename, driver: sqlite3.Database })
+      await db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 15000;')
+      await db.exec(`
       CREATE TABLE IF NOT EXISTS task_runs (
         id TEXT PRIMARY KEY, session_id TEXT NOT NULL, message_id TEXT, title TEXT NOT NULL, status TEXT NOT NULL,
         explanation TEXT, workspace_path TEXT, parent_turn INTEGER, parent_message_id TEXT, parent_tool_call_id TEXT,
@@ -399,22 +429,30 @@ export class TaskStore {
       );
       CREATE INDEX IF NOT EXISTS idx_subagent_tasks_run ON subagent_tasks(task_run_id, created_at);
     `)
-    await this.ensureColumn(this.database, 'task_runs', 'deleted_at', 'INTEGER')
-    await this.ensureColumn(this.database, 'task_steps', 'agent_role', 'TEXT')
-    await this.ensureColumn(this.database, 'task_steps', 'agent_id', "TEXT DEFAULT 'agentpet'")
-    await this.ensureColumn(this.database, 'task_steps', 'prompt', 'TEXT')
-    await this.ensureColumn(this.database, 'task_steps', 'model', 'TEXT')
-    await this.ensureColumn(this.database, 'task_steps', 'reasoning_effort', 'TEXT')
-    await this.ensureColumn(this.database, 'task_steps', 'control_json', 'TEXT')
-    await this.ensureColumn(this.database, 'task_steps', 'connection_json', 'TEXT')
-    await this.ensureColumn(this.database, 'subagent_tasks', 'agent_id', "TEXT DEFAULT 'agentpet'")
-    await this.ensureColumn(this.database, 'subagent_tasks', 'model', 'TEXT')
-    await this.ensureColumn(this.database, 'subagent_tasks', 'reasoning_effort', 'TEXT')
-    await this.ensureColumn(this.database, 'task_runs', 'workspace_path', 'TEXT')
-    await this.ensureColumn(this.database, 'task_runs', 'parent_turn', 'INTEGER')
-    await this.ensureColumn(this.database, 'task_runs', 'parent_message_id', 'TEXT')
-    await this.ensureColumn(this.database, 'task_runs', 'parent_tool_call_id', 'TEXT')
-    return this.database
+      await this.ensureColumn(db, 'task_runs', 'deleted_at', 'INTEGER')
+      await this.ensureColumn(db, 'task_steps', 'agent_role', 'TEXT')
+      await this.ensureColumn(db, 'task_steps', 'agent_id', "TEXT DEFAULT 'agentpet'")
+      await this.ensureColumn(db, 'task_steps', 'prompt', 'TEXT')
+      await this.ensureColumn(db, 'task_steps', 'model', 'TEXT')
+      await this.ensureColumn(db, 'task_steps', 'reasoning_effort', 'TEXT')
+      await this.ensureColumn(db, 'task_steps', 'control_json', 'TEXT')
+      await this.ensureColumn(db, 'task_steps', 'connection_json', 'TEXT')
+      await this.ensureColumn(db, 'subagent_tasks', 'agent_id', "TEXT DEFAULT 'agentpet'")
+      await this.ensureColumn(db, 'subagent_tasks', 'model', 'TEXT')
+      await this.ensureColumn(db, 'subagent_tasks', 'reasoning_effort', 'TEXT')
+      await this.ensureColumn(db, 'task_runs', 'workspace_path', 'TEXT')
+      await this.ensureColumn(db, 'task_runs', 'parent_turn', 'INTEGER')
+      await this.ensureColumn(db, 'task_runs', 'parent_message_id', 'TEXT')
+      await this.ensureColumn(db, 'task_runs', 'parent_tool_call_id', 'TEXT')
+      this.database = db
+      return db
+    })()
+    this.databasePromise = opening
+    try {
+      return await opening
+    } finally {
+      if (this.databasePromise === opening) this.databasePromise = null
+    }
   }
 
   private async ensureColumn(database: Database, table: string, column: string, declaration: string): Promise<void> {
@@ -453,3 +491,5 @@ export class TaskStore {
     return { control, connection, id: row.id, taskRunId: row.task_run_id, sequence: row.sequence, title: row.title, goal: row.goal || undefined, dependencies: parseJson(row.dependencies_json, []), acceptanceCriteria: row.acceptance_criteria || undefined, status: row.status, detail: row.detail || undefined, resultSummary: row.result_summary || undefined, artifactPaths: parseJson(row.artifact_paths_json, []), retryCount: row.retry_count, agentRole: row.agent_role || undefined, agentId: row.agent_id || 'agentpet', model: row.model || undefined, reasoningEffort: row.reasoning_effort || undefined, prompt: row.prompt || undefined, startedAt: row.started_at || undefined, completedAt: row.completed_at || undefined }
   }
 }
+
+export const taskStore = new TaskStore()

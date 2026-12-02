@@ -344,18 +344,23 @@ export class SystemExecutor implements IToolExecutor {
             success: false
           }
         }
+        const tasksWithExplicitModel = tasks.filter((task) => {
+          if (task.agentId && task.agentId !== 'agentpet') return true
+          return Boolean(task.model && task.model !== 'default')
+        })
         const modelsByAgent = new Map<string, Awaited<ReturnType<typeof externalAgentManager.listModels>>>()
-        for (const agentId of new Set(externalTasks.map((task) => String(task.agentId)))) {
+        for (const agentId of new Set(tasksWithExplicitModel.map((task) => String(task.agentId || 'agentpet')))) {
           modelsByAgent.set(agentId, await externalAgentManager.listModels(agentId, context.workspacePath))
         }
-        const unsupportedModel = externalTasks.find((task) =>
-          !modelsByAgent.get(String(task.agentId))?.some((model) => model.id === task.model)
+        const unsupportedModel = tasksWithExplicitModel.find((task) =>
+          !modelsByAgent.get(String(task.agentId || 'agentpet'))?.some((model) => model.id === task.model)
         )
         if (unsupportedModel) {
-          const supported = modelsByAgent.get(String(unsupportedModel.agentId)) || []
+          const agentKey = String(unsupportedModel.agentId || 'agentpet')
+          const supported = modelsByAgent.get(agentKey) || []
           return {
-            content: `${unsupportedModel.agentId} 不支持模型 ${unsupportedModel.model}；可用模型：${supported.map((model) => model.id).join('、')}`,
-            state: { agentId: unsupportedModel.agentId, models: supported },
+            content: `${agentKey} 不支持模型 ${unsupportedModel.model}；可用模型：${supported.map((model) => model.id).join('、')}`,
+            state: { agentId: agentKey, models: supported },
             success: false
           }
         }
